@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>燈籠華容道 | 祈耀</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght=100;300;400;500&family=Noto+Serif+TC:wght=600;900&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --bg-dark: #0a0a33; 
+            --accent-gold: #c5a059; 
+            --stamp-red: #b22c2c; 
+            --paper-tint: #f4f1de; 
+        }
+        html, body { 
+            background: var(--bg-dark); 
+            cursor: auto; 
+            color: rgba(244, 241, 222, 0.9); 
+            font-family: 'Noto Serif TC', serif; 
+        }
+        
+        /* 桌面端自訂游標 */
+        @media (min-width: 1024px) {
+            html, body { cursor: none; }
+            #cursor-dot { width: 6px; height: 6px; background: var(--accent-gold); position: fixed; pointer-events: none; z-index: 10000; transform: translate(-50%, -50%); border-radius: 50%; }
+            #cursor-outline { width: 44px; height: 44px; border: 1px solid var(--accent-gold); position: fixed; pointer-events: none; z-index: 9999; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); transform: translate(-50%, -50%); border-radius: 50%; opacity: 0.4; }
+        }
+        
+        .paper-overlay { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0.03; background-image: url('https://www.transparenttextures.com/patterns/handmade-paper.png'); }
+        .background-layer { position: fixed; inset: 0; z-index: -1; background-size: 100px 100px; background-image: linear-gradient(rgba(197, 160, 89, 0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(197, 160, 89, 0.015) 1px, transparent 1px); }
+        
+        .stamp { border: 2px solid var(--stamp-red); color: var(--stamp-red); font-size: 14px; writing-mode: vertical-rl; letter-spacing: 4px; box-shadow: inset 0 0 4px rgba(178, 44, 44, 0.2), 0 0 8px rgba(178, 44, 44, 0.1); }
+        .gold-line { height: 1px; background: linear-gradient(90deg, transparent, var(--accent-gold), transparent); opacity: 0.6; }
+
+        /* 左下角固定按鈕群組 */
+        .fixed-action-group { position: fixed; bottom: 40px; left: 40px; z-index: 2000; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+        @media (max-width: 768px) { .fixed-action-group { left: 20px; bottom: 25px; gap: 12px; } }
+
+        .action-btn { color: var(--accent-gold); font-size: 11px; letter-spacing: 0.3em; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); display: inline-flex; align-items: center; gap: 12px; background: none; border: none; white-space: nowrap; text-decoration: none; cursor: pointer; }
+        .action-btn:hover { letter-spacing: 0.5em; color: var(--paper-tint); transform: translateX(6px); }
+
+        .btn-icon-box { width: 46px; height: 46px; flex-shrink: 0; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s ease; }
+        .action-btn:hover .btn-icon-box { transform: scale(1.12); filter: drop-shadow(0 0 10px rgba(197, 160, 89, 0.6)); }
+        
+        #top-btn { opacity: 0; pointer-events: none; transform: translateY(10px); transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        #top-btn.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+
+        /* 遊戲組件樣式適配 */
+        #upload-zone {
+            width: 100%;
+            max-width: 492px;
+            height: 492px;
+            background: linear-gradient(135deg, rgba(7, 7, 30, 0.85), rgba(3, 3, 15, 0.95));
+            border: 2px dashed rgba(197, 160, 89, 0.4);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            box-sizing: border-box;
+            backdrop-filter: blur(10px);
+            margin: 0 auto;
+            transition: border-color 0.3s;
+        }
+        #upload-zone:hover { border-color: var(--accent-gold); }
+
+        #game-play-area {
+            display: none;
+            flex-direction: row;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 32px;
+            flex-wrap: wrap;
+        }
+
+        #puzzle-board {
+            width: 492px;  
+            height: 492px;
+            background-color: rgba(10, 10, 51, 0.6);
+            border: 2px solid var(--accent-gold); 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8), inset 0 0 20px rgba(197, 160, 89, 0.15);
+            border-radius: 8px;
+            position: relative; 
+            box-sizing: border-box;
+            padding: 6px; 
+        }
+
+        #preview-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: linear-gradient(135deg, rgba(7, 7, 30, 0.85), rgba(3, 3, 15, 0.95));
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid rgba(197, 160, 89, 0.3);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+        }
+
+        .tile {
+            background-color: #07071e;
+            background-repeat: no-repeat;
+            cursor: pointer;
+            box-sizing: border-box;
+            border-radius: 4px;
+            border: 1px solid rgba(197, 160, 89, 0.3);
+            position: absolute; 
+            transition: top 0.2s cubic-bezier(0.25, 1, 0.5, 1), left 0.2s cubic-bezier(0.25, 1, 0.5, 1), transform 0.1s, border-color 0.2s;
+            z-index: 1;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.6);
+        }
+
+        .tile.empty {
+            background: none !important;
+            background-color: transparent !important;
+            box-shadow: none !important;
+            border: none !important;
+            cursor: default;
+            z-index: 0;
+        }
+
+        .tile:not(.empty):hover {
+            transform: scale(0.98);
+            border-color: var(--accent-gold);
+            z-index: 10; 
+            box-shadow: 0 0 12px rgba(197, 160, 89, 0.4);
+        }
+
+        .theme-btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, rgba(197, 160, 89, 0.2), rgba(10, 10, 40, 0.8));
+            color: var(--paper-tint);
+            border: 1px solid var(--accent-gold);
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            letter-spacing: 0.15em;
+            transition: all 0.3s;
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+
+        .theme-btn:hover {
+            background: var(--accent-gold);
+            color: var(--bg-dark);
+            box-shadow: 0 0 12px rgba(197, 160, 89, 0.5);
+        }
+
+        #victory-mask {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-color: rgba(7, 7, 30, 0.92);
+            color: var(--paper-tint);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            backdrop-filter: blur(12px);
+        }
+
+        /* 粒子動畫 */
+        .dynamic-dots { position: fixed; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+        .dot { 
+            position: absolute; background-color: rgba(244, 241, 222, 0.6); border-radius: 50%; 
+            animation: blink var(--duration) ease-in-out infinite, drift var(--drift-duration) linear infinite; animation-delay: var(--delay); 
+        }
+        @keyframes blink { 0%, 100% { opacity: 0.1; transform: scale(0.8); } 50% { opacity: 0.8; transform: scale(1.2); } }
+        @keyframes drift {
+            0% { transform: translateY(0) translateX(0); }
+            50% { transform: translateY(-50vh) translateX(-15px); }
+            100% { transform: translateY(-105vh) translateX(5px); }
+        }
+    </style>
+</head>
+<body class="overflow-x-hidden pb-32">
+    <svg style="position: absolute; width: 0; height: 0; overflow: hidden;" aria-hidden="true">
+        <defs>
+            <filter id="gold-glow-filter" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+            <linearGradient id="gold-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#c5a059" stop-opacity="0.9"/>
+                <stop offset="50%" stop-color="#f4f1de" stop-opacity="0.6"/>
+                <stop offset="100%" stop-color="#c5a059" stop-opacity="0.3"/>
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <div id="cursor-dot" class="hidden lg:block"></div>
+    <div id="cursor-outline" class="hidden lg:block"></div>
+    
+    <div class="paper-overlay"></div>
+    <div class="background-layer"></div>
+
+    <!-- 左下角按鈕組 -->
+    <div class="fixed-action-group">
+        <a id="back-btn" class="action-btn" href="index.html#home">
+            <svg class="btn-icon-box" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="44" fill="rgba(10, 10, 51, 0.85)" stroke="url(#gold-ring-grad)" stroke-width="2.5" filter="url(#gold-glow-filter)" />
+                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(244, 241, 222, 0.15)" stroke-width="1" />
+                <path d="M 50 25 L 24 46 L 29 46 L 29 72 C 29 74 30.5 75 32 75 L 43 75 L 43 57 C 43 53.5 46.5 51 50 51 C 53.5 51 57 53.5 57 57 L 57 75 L 68 75 C 69.5 75 71 74 71 72 L 71 46 L 76 46 Z" fill="#f4f1de" stroke="#c5a059" stroke-width="1.5" stroke-linejoin="round" />
+            </svg>
+            <span>返回 / RETURN</span>
+        </a>
+
+        <button id="top-btn" class="action-btn" onclick="scrollToTop()">
+            <svg class="btn-icon-box" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="44" fill="rgba(10, 10, 51, 0.85)" stroke="url(#gold-ring-grad)" stroke-width="2.5" filter="url(#gold-glow-filter)" />
+                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(244, 241, 222, 0.15)" stroke-width="1" />
+                <path d="M 50 24 L 24 48 L 37 48 L 37 75 C 37 76 38 76.5 39 76.5 L 61 76.5 C 62 76.5 63 76 63 75 L 63 48 L 76 48 Z" fill="#f4f1de" stroke="#c5a059" stroke-width="1.5" stroke-linejoin="round" />
+            </svg>
+            <span>置頂 / TOP</span>
+        </button>
+    </div>
+
+    <!-- 主要內容區塊 -->
+    <main class="max-w-6xl mx-auto px-6 pt-16 md:pt-24 relative z-10">
+        
+        <header class="flex flex-col items-center mb-12 relative">
+            <div class="stamp font-black px-1 py-2 mb-4 animate-pulse">巧藝</div>
+            <h1 class="text-3xl md:text-5xl font-black tracking-[0.5em] text-center translate-x-[0.25em] mb-4 text-[#f4f1de]">燈籠華容道</h1>
+            <div class="gold-line w-48 my-2"></div>
+            <p class="text-[10px] tracking-[0.8em] text-[#c5a059] opacity-60 translate-x-[0.4em] uppercase font-sans mt-1">Lantern Sliding Puzzle</p>
+        </header>
+
+        <div id="game-container" class="flex flex-col items-center gap-8">
+            
+            <!-- 上傳區域 -->
+            <div id="upload-zone">
+                <p class="text-lg text-[#c5a059] tracking-widest font-sans">請放入您的燈籠照片開始解謎</p>
+                <button class="theme-btn" onclick="document.getElementById('file-input').click()">點擊上傳燈籠照片</button>
+                <input type="file" id="file-input" class="hidden" accept="image/*" onchange="handleImageUpload(event)">
+            </div>
+
+            <!-- 遊戲區域 -->
+            <div id="game-play-area">
+                <div id="puzzle-board"></div>
+                <div id="preview-card">
+                    <h3 class="text-sm font-sans tracking-widest text-[#c5a059] mb-4 uppercase">原圖對照 / PREVIEW</h3>
+                    <img id="preview-image" class="w-[180px] h-[180px] rounded border border-[rgba(197,160,89,0.4)] object-cover shadow-lg" src="" alt="原圖預覽">
+                </div>
+            </div>
+            
+            <!-- 控制列 -->
+            <div id="controls" class="hidden flex-wrap items-center justify-center gap-6 font-sans">
+                <button class="theme-btn" onclick="initGame(true)">打亂重置</button>
+                <button class="theme-btn" onclick="location.reload()">更換圖片</button>
+                <div class="text-sm tracking-widest text-[#f4f1de] bg-[#07071e]/80 px-6 py-2.5 rounded border border-[rgba(197,160,89,0.3)]">
+                    步數: <span id="move-count" class="text-xl text-[#c5a059] font-serif font-bold ml-2">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 勝利結算彈窗 -->
+        <div id="victory-mask">
+            <div class="stamp font-black px-1 py-2 mb-4">完滿</div>
+            <h2 class="text-3xl md:text-4xl font-serif text-[#f4f1de] tracking-[0.3em] mb-4">拼圖完成</h2>
+            <div class="gold-line w-24 mb-6"></div>
+            <p class="font-sans text-sm text-[#c5a059] tracking-widest mb-2">恭喜您成功還原燈籠風貌！</p>
+            <p class="font-sans text-xs text-[rgba(244,241,222,0.6)] tracking-widest mb-6">總共花費步數: <span id="final-moves" class="text-xl text-[#f4f1de] font-bold px-1">0</span> 步</p>
+            <button class="theme-btn text-xs tracking-[0.3em]" onclick="hideVictoryAndReset()">再玩一次</button>
+        </div>
+
+        <footer class="mt-20 flex flex-col items-center opacity-30">
+            <div class="text-[11px] tracking-[0.5em] font-sans">祈求耀眼 · 匠心共築</div>
+        </footer>
+    </main>
+
+    <script>
+        /* 游標跟隨與效果 */
+        const dot = document.getElementById('cursor-dot');
+        const outline = document.getElementById('cursor-outline');
+        let refreshCursorEvents;
+
+        if(dot && outline) {
+            document.addEventListener('mousemove', (e) => {
+                dot.style.left = e.clientX + 'px';
+                dot.style.top = e.clientY + 'px';
+                outline.style.left = e.clientX + 'px';
+                outline.style.top = e.clientY + 'px';
+            });
+
+            refreshCursorEvents = () => {
+                const items = document.querySelectorAll('a, button, .tile, .theme-btn');
+                items.forEach(item => {
+                    item.removeEventListener('mouseenter', expandOutline);
+                    item.removeEventListener('mouseleave', shrinkOutline);
+                    item.addEventListener('mouseenter', expandOutline);
+                    item.addEventListener('mouseleave', shrinkOutline);
+                });
+            };
+
+            function expandOutline() { outline.style.transform = 'translate(-50%, -50%) scale(1.4)'; }
+            function shrinkOutline() { outline.style.transform = 'translate(-50%, -50%) scale(1)'; }
+            refreshCursorEvents();
+        }
+
+        /* 置頂按鈕 */
+        const topBtn = document.getElementById('top-btn');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 300) topBtn.classList.add('show');
+            else topBtn.classList.remove('show');
+        });
+        function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+        /* ─── 燈籠華容道核心邏輯 ─── */
+        const GRID_SIZE = 4; 
+        const TILE_COUNT = GRID_SIZE * GRID_SIZE; 
+        const BOARD_SIZE = 468; 
+        const GAP = 4; 
+        const TILE_SIZE = (BOARD_SIZE - (GRID_SIZE - 1) * GAP) / GRID_SIZE; 
+
+        let rawImageData = ""; 
+        let tilesState = []; 
+        let moveCount = 0;
+        let isGameWon = false;
+        let isShuffling = false; 
+
+        const board = document.getElementById('puzzle-board');
+        const moveCountDisplay = document.getElementById('move-count');
+        const previewImage = document.getElementById('preview-image');
+        const gamePlayArea = document.getElementById('game-play-area');
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 500;
+                    canvas.height = 500;
+                    const ctx = canvas.getContext('2d');
+
+                    let minSize = Math.min(img.width, img.height);
+                    let sx = (img.width - minSize) / 2;
+                    let sy = (img.height - minSize) / 2;
+
+                    ctx.drawImage(img, sx, sy, minSize, minSize, 0, 0, 500, 500);
+                    rawImageData = canvas.toDataURL('image/jpeg');
+
+                    previewImage.src = rawImageData;
+
+                    document.getElementById('upload-zone').style.display = 'none';
+                    gamePlayArea.style.display = 'flex'; 
+                    document.getElementById('controls').style.display = 'flex';
+                    
+                    initGame(true);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function initGame(shouldShuffle = true) {
+            isGameWon = false;
+            moveCount = 0;
+            updateUI();
+            tilesState = [];
+            for (let i = 0; i < TILE_COUNT; i++) {
+                tilesState.push(i);
+            }
+            renderBoard();
+            if (shouldShuffle) {
+                isShuffling = true;
+                shuffleTiles();
+                isShuffling = false;
+            }
+        }
+
+        function renderBoard() {
+            board.innerHTML = ''; 
+            for (let i = 0; i < TILE_COUNT; i++) {
+                const tileId = tilesState[i];
+                const tileDiv = document.createElement('div');
+                tileDiv.className = 'tile';
+                tileDiv.id = `tile-${tileId}`;
+                
+                tileDiv.style.width = `${TILE_SIZE}px`;
+                tileDiv.style.height = `${TILE_SIZE}px`;
+
+                if (tileId === TILE_COUNT - 1) {
+                    tileDiv.classList.add('empty');
+                } else {
+                    tileDiv.style.backgroundImage = `url(${rawImageData})`;
+                    
+                    const bgRow = Math.floor(tileId / GRID_SIZE);
+                    const bgCol = tileId % GRID_SIZE;
+                    const bgX = -(bgCol * (TILE_SIZE + GAP));
+                    const bgY = -(bgRow * (TILE_SIZE + GAP));
+                    
+                    tileDiv.style.backgroundPosition = `${bgX}px ${bgY}px`;
+                    tileDiv.style.backgroundSize = `${BOARD_SIZE}px ${BOARD_SIZE}px`;
+                }
+                board.appendChild(tileDiv);
+                updateTileDOMPosition(i);
+            }
+            if (typeof refreshCursorEvents === 'function') refreshCursorEvents();
+        }
+
+        function onTileClick(currentIndex) {
+            if (isGameWon || isShuffling) return;
+            const emptyIndex = tilesState.indexOf(TILE_COUNT - 1);
+            
+            if (areTilesAdjacent(currentIndex, emptyIndex)) {
+                [tilesState[currentIndex], tilesState[emptyIndex]] = [tilesState[emptyIndex], tilesState[currentIndex]];
+                
+                updateTileDOMPosition(currentIndex);
+                updateTileDOMPosition(emptyIndex);
+                
+                moveCount++;
+                updateUI();
+                
+                setTimeout(checkVictory, 200);
+            }
+        }
+
+        function areTilesAdjacent(index1, index2) {
+            const row1 = Math.floor(index1 / GRID_SIZE);
+            const col1 = index1 % GRID_SIZE;
+            const row2 = Math.floor(index2 / GRID_SIZE);
+            const col2 = index2 % GRID_SIZE;
+            return (row1 === row2 && Math.abs(col1 - col2) === 1) || (col1 === col2 && Math.abs(row1 - row2) === 1);
+        }
+
+        function updateTileDOMPosition(index) {
+            const tileId = tilesState[index];
+            const tileDiv = document.getElementById(`tile-${tileId}`);
+            if (!tileDiv) return;
+
+            const row = Math.floor(index / GRID_SIZE);
+            const col = index % GRID_SIZE;
+            
+            tileDiv.style.top = `${6 + row * (TILE_SIZE + GAP)}px`;
+            tileDiv.style.left = `${6 + col * (TILE_SIZE + GAP)}px`;
+
+            tileDiv.style.position = 'absolute';
+            tileDiv.onclick = () => onTileClick(index);
+        }
+
+        function shuffleTiles() {
+            let moves = 200; 
+            let currentEmptyIndex = tilesState.indexOf(TILE_COUNT - 1);
+            while (moves > 0) {
+                const possibleMoves = getValidMoves(currentEmptyIndex);
+                const randomMoveIndex = possibleMoves[Math.floor(Math.random() * possibleMoves.length)];
+                
+                [tilesState[randomMoveIndex], tilesState[currentEmptyIndex]] = [tilesState[currentEmptyIndex], tilesState[randomMoveIndex]];
+                currentEmptyIndex = randomMoveIndex;
+                moves--;
+            }
+            for(let i=0; i<TILE_COUNT; i++) updateTileDOMPosition(i);
+        }
+
+        function getValidMoves(emptyIndex) {
+            const row = Math.floor(emptyIndex / GRID_SIZE);
+            const col = emptyIndex % GRID_SIZE;
+            const moves = [];
+            if (row > 0) moves.push(emptyIndex - GRID_SIZE); 
+            if (row < GRID_SIZE - 1) moves.push(emptyIndex + GRID_SIZE); 
+            if (col > 0) moves.push(emptyIndex - 1); 
+            if (col < GRID_SIZE - 1) moves.push(emptyIndex + 1); 
+            return moves;
+        }
+
+        function updateUI() {
+            moveCountDisplay.innerText = moveCount;
+        }
+
+        function checkVictory() {
+            if (isShuffling) return; 
+            for (let i = 0; i < TILE_COUNT; i++) {
+                if (tilesState[i] !== i) return; 
+            }
+            isGameWon = true;
+            showVictoryMask();
+        }
+
+        function showVictoryMask() {
+            document.getElementById('victory-mask').style.display = 'flex';
+            document.getElementById('final-moves').innerText = moveCount;
+        }
+
+        function hideVictoryAndReset() {
+            document.getElementById('victory-mask').style.display = 'none';
+            initGame(true);
+        }
+
+        /* 天燈粒子效果 */
+        document.addEventListener("DOMContentLoaded", () => {
+            const container = document.createElement('div');
+            container.className = 'dynamic-dots';
+            document.body.appendChild(container);
+
+            const dotCount = 35;
+            for (let i = 0; i < dotCount; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'dot';
+                
+                const size = Math.random() * 2.5 + 1.5; 
+                const posX = Math.random() * 100;
+                const posY = Math.random() * 110; 
+                
+                const duration = Math.random() * 3 + 4;       
+                const driftDuration = Math.random() * 12 + 18; 
+                const delay = Math.random() * -20;            
+
+                dot.style.width = `${size}px`;
+                dot.style.height = `${size}px`;
+                dot.style.left = `${posX}%`;
+                dot.style.top = `${posY}%`;
+                
+                dot.style.setProperty('--duration', `${duration}s`);
+                dot.style.setProperty('--drift-duration', `${driftDuration}s`);
+                dot.style.setProperty('--delay', `${delay}s`);
+
+                if (Math.random() > 0.6) {
+                    dot.style.backgroundColor = 'rgba(197, 160, 89, 0.55)';
+                    dot.style.boxShadow = '0 0 6px rgba(197, 160, 89, 0.3)';
+                }
+                container.appendChild(dot);
+            }
+        });
+    </script>
+</body>
+</html>

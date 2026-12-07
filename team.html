@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>製作團隊 | 祈耀</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght=100;300;400;500&family=Noto+Serif+TC:wght=600;900&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --bg-dark: #0a0a33; 
+            --accent-gold: #c5a059; 
+            --stamp-red: #b22c2c; 
+            --paper-tint: #f4f1de; 
+        }
+        html, body { 
+            background: var(--bg-dark); 
+            cursor: none; 
+            color: rgba(244, 241, 222, 0.9); 
+            font-family: 'Noto Serif TC', serif; 
+        }
+        
+        /* 隱藏自訂游標在手機端 */
+        @media (min-width: 1024px) {
+            #cursor-dot { width: 6px; height: 6px; background: var(--accent-gold); position: fixed; pointer-events: none; z-index: 10000; transform: translate(-50%, -50%); border-radius: 50%; }
+            #cursor-outline { width: 44px; height: 44px; border: 1px solid var(--accent-gold); position: fixed; pointer-events: none; z-index: 9999; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); transform: translate(-50%, -50%); border-radius: 50%; opacity: 0.4; }
+        }
+        
+        .paper-overlay { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0.03; background-image: url('https://www.transparenttextures.com/patterns/handmade-paper.png'); }
+        .background-layer { position: fixed; inset: 0; z-index: -1; background-size: 100px 100px; background-image: linear-gradient(rgba(197, 160, 89, 0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(197, 160, 89, 0.015) 1px, transparent 1px); }
+        
+        /* 金色漸變線 */
+        .gold-line {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+            opacity: 0.6;
+        }
+
+        /* 團隊 3D 卡片效果 */
+        .photo-frame { 
+            aspect-ratio: 3/4; 
+            border: 1px solid rgba(197, 160, 89, 0.2); 
+            padding: 8px; 
+            background: rgba(7, 7, 30, 0.6); 
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); 
+            position: relative; 
+            overflow: hidden; 
+        }
+        .group:hover .photo-frame { 
+            border-color: var(--accent-gold); 
+            transform: translateY(-8px) scale(1.02); 
+            box-shadow: 0 20px 40px rgba(197, 160, 89, 0.15); 
+        }
+        .member-photo { 
+            width: 100%; 
+            height: 100%; 
+            object-fit: cover; 
+            filter: grayscale(30%) contrast(1.05); 
+            opacity: 0.8; 
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); 
+        }
+        .group:hover .member-photo { 
+            filter: grayscale(0%) contrast(1); 
+            opacity: 1; 
+            transform: scale(1.04);
+        }
+
+        /* 控制按鈕群組在左下角 */
+        .fixed-action-group {
+            position: fixed;
+            bottom: 40px;
+            left: 40px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        @media (max-width: 768px) {
+            .fixed-action-group { left: 20px; bottom: 25px; gap: 12px; }
+        }
+
+        .action-btn { 
+            color: var(--accent-gold); 
+            font-size: 11px; 
+            letter-spacing: 0.3em; 
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); 
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: none;
+            border: none;
+            white-space: nowrap;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .action-btn:hover { 
+            letter-spacing: 0.5em; 
+            color: var(--paper-tint); 
+            transform: translateX(6px);
+        }
+
+        /* 圓形金屬玻璃 Icon 容器與動態特效 */
+        .btn-icon-box {
+            width: 46px;
+            height: 46px;
+            flex-shrink: 0;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s ease;
+        }
+        .action-btn:hover .btn-icon-box {
+            transform: scale(1.12);
+            filter: drop-shadow(0 0 10px rgba(197, 160, 89, 0.6));
+        }
+
+        #top-btn { opacity: 0; pointer-events: none; transform: translateY(10px); transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        #top-btn.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+
+        /* 天燈粒子樣式 */
+        .dynamic-dots { position: fixed; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+        .dot { 
+            position: absolute; background-color: rgba(244, 241, 222, 0.6); border-radius: 50%; 
+            animation: blink var(--duration) ease-in-out infinite, drift var(--drift-duration) linear infinite; animation-delay: var(--delay); 
+        }
+        @keyframes blink { 0%, 100% { opacity: 0.1; transform: scale(0.8); } 50% { opacity: 0.8; transform: scale(1.2); } }
+        @keyframes drift {
+            0% { transform: translateY(0) translateX(0); }
+            50% { transform: translateY(-50vh) translateX(-15px); }
+            100% { transform: translateY(-105vh) translateX(5px); }
+        }
+
+        /* 作品彈窗（Modal）樣式 */
+        #works-modal {
+            transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .modal-content {
+            border: 1px solid rgba(197, 160, 89, 0.3);
+            background: rgba(10, 10, 51, 0.95);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), 0 0 30px rgba(197, 160, 89, 0.1);
+            transform: scale(0.95);
+            transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #works-modal.open .modal-content {
+            transform: scale(1);
+        }
+        .nav-arrow {
+            color: var(--accent-gold);
+            transition: all 0.3s ease;
+            opacity: 0.6;
+        }
+        .nav-arrow:hover {
+            opacity: 1;
+            color: var(--paper-tint);
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body class="overflow-x-hidden pb-32">
+    <!-- 通用 SVG 濾鏡定義 -->
+    <svg style="position: absolute; width: 0; height: 0; overflow: hidden;" aria-hidden="true">
+        <defs>
+            <filter id="gold-glow-filter" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+            <linearGradient id="gold-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#c5a059" stop-opacity="0.9"/>
+                <stop offset="50%" stop-color="#f4f1de" stop-opacity="0.6"/>
+                <stop offset="100%" stop-color="#c5a059" stop-opacity="0.3"/>
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <div id="cursor-dot" class="hidden lg:block"></div>
+    <div id="cursor-outline" class="hidden lg:block"></div>
+    
+    <div class="paper-overlay"></div>
+    <div class="background-layer"></div>
+
+    <!-- 左下角按鈕組 -->
+    <div class="fixed-action-group">
+        <!-- 返回主頁按鈕 -->
+        <a id="back-btn" class="action-btn" href="index.html#home">
+            <svg class="btn-icon-box" viewBox="0 0 100 100">
+                <!-- 外層發光金屬圈 -->
+                <circle cx="50" cy="50" r="44" fill="rgba(10, 10, 51, 0.85)" stroke="url(#gold-ring-grad)" stroke-width="2.5" filter="url(#gold-glow-filter)" />
+                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(244, 241, 222, 0.15)" stroke-width="1" />
+                <!-- 房屋 Icon -->
+                <path d="M 50 25 L 24 46 L 29 46 L 29 72 C 29 74 30.5 75 32 75 L 43 75 L 43 57 C 43 53.5 46.5 51 50 51 C 53.5 51 57 53.5 57 57 L 57 75 L 68 75 C 69.5 75 71 74 71 72 L 71 46 L 76 46 Z" 
+                      fill="#f4f1de" stroke="#c5a059" stroke-width="1.5" stroke-linejoin="round" />
+            </svg>
+            <span>返回 / RETURN</span>
+        </a>
+
+        <!-- 置頂按鈕 -->
+        <button id="top-btn" class="action-btn" onclick="scrollToTop()">
+            <svg class="btn-icon-box" viewBox="0 0 100 100">
+                <!-- 外層發光金屬圈 -->
+                <circle cx="50" cy="50" r="44" fill="rgba(10, 10, 51, 0.85)" stroke="url(#gold-ring-grad)" stroke-width="2.5" filter="url(#gold-glow-filter)" />
+                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(244, 241, 222, 0.15)" stroke-width="1" />
+                <!-- 向上箭頭 Icon -->
+                <path d="M 50 24 L 24 48 L 37 48 L 37 75 C 37 76 38 76.5 39 76.5 L 61 76.5 C 62 76.5 63 76 63 75 L 63 48 L 76 48 Z" 
+                      fill="#f4f1de" stroke="#c5a059" stroke-width="1.5" stroke-linejoin="round" />
+            </svg>
+            <span>置頂 / TOP</span>
+        </button>
+    </div>
+
+    <main class="max-w-5xl mx-auto px-6 pt-20 md:pt-32 relative z-10">
+        
+        <header class="flex flex-col items-center mb-16 md:mb-24 relative">
+            <h1 class="text-4xl md:text-6xl font-black tracking-[0.5em] text-center translate-x-[0.25em] mb-6 text-[#f4f1de]">製作團隊</h1>
+            <div class="gold-line w-48 my-2"></div>
+            <p class="text-[10px] tracking-[0.8em] text-[#c5a059] opacity-50 translate-x-[0.4em] uppercase font-sans mt-2">Production Team</p>
+        </header>
+
+        <section class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-10 md:gap-12 max-w-4xl mx-auto">
+            
+            <div class="flex flex-col items-center text-center group">
+                <div class="w-full photo-frame rounded-lg mb-6">
+                    <a href="javascript:void(0)" onclick="openWorks('member1')" class="block w-full h-full">
+                        <img src="member1.jpg" class="member-photo rounded" alt="洪冠鑫">
+                    </a>
+                </div>
+                <h3 class="text-xl md:text-2xl font-bold tracking-widest text-[#c5a059] transition-colors duration-300 group-hover:text-[#f4f1de]">洪冠鑫</h3>
+                <span class="font-sans text-[10px] uppercase tracking-[0.2em] text-[rgba(244,241,222,0.4)] mt-2 group-hover:text-[#c5a059] transition-colors duration-300">組長 / System Development</span>
+            </div>
+
+            <div class="flex flex-col items-center text-center group">
+                <div class="w-full photo-frame rounded-lg mb-6">
+                    <a href="javascript:void(0)" onclick="openWorks('member2')" class="block w-full h-full">
+                        <img src="member2.jpg" class="member-photo rounded" alt="劉松能">
+                    </a>
+                </div>
+                <h3 class="text-xl md:text-2xl font-bold tracking-widest text-[#c5a059] transition-colors duration-300 group-hover:text-[#f4f1de]">劉松能</h3>
+                <span class="font-sans text-[10px] uppercase tracking-[0.2em] text-[rgba(244,241,222,0.4)] mt-2 group-hover:text-[#c5a059] transition-colors duration-300">視覺美化 / Assets</span>
+            </div>
+
+            <div class="flex flex-col items-center text-center group sm:col-span-2 md:col-span-1 sm:max-w-[50%] md:max-w-full mx-auto w-full">
+                <div class="w-full photo-frame rounded-lg mb-6">
+                    <a href="javascript:void(0)" onclick="openWorks('member3')" class="block w-full h-full">
+                        <img src="member3.jpg" class="member-photo rounded" alt="卜君澤">
+                    </a>
+                </div>
+                <h3 class="text-xl md:text-2xl font-bold tracking-widest text-[#c5a059] transition-colors duration-300 group-hover:text-[#f4f1de]">卜君澤</h3>
+                <span class="font-sans text-[10px] uppercase tracking-[0.2em] text-[rgba(244,241,222,0.4)] mt-2 group-hover:text-[#c5a059] transition-colors duration-300">文案撰整 / Narrative Content</span>
+            </div>
+
+        </section>
+
+        <footer class="mt-32 flex flex-col items-center opacity-30">
+            <div class="text-[11px] tracking-[0.5em] font-sans">祈求耀眼 · 匠心共築</div>
+        </footer>
+    </main>
+
+    <div id="works-modal" class="fixed inset-0 z-[5000] flex items-center justify-center opacity-0 pointer-events-none bg-black/80 backdrop-blur-sm p-4">
+        <div class="absolute inset-0" onclick="closeWorks()"></div>
+        
+        <div class="modal-content relative max-w-4xl w-full rounded-xl p-6 md:p-8 flex flex-col items-center z-10">
+            <button onclick="closeWorks()" class="absolute top-4 right-6 text-2xl font-light text-[#c5a059] hover:text-[#f4f1de] transition-colors duration-300">&times;</button>
+            
+            <div class="text-center mb-4">
+                <h2 id="modal-title" class="text-2xl font-bold tracking-widest text-[#f4f1de]">精選作品</h2>
+                <p id="modal-author" class="text-xs tracking-widest text-[#c5a059] mt-1 opacity-80"></p>
+            </div>
+
+            <div class="relative w-full flex items-center justify-center group/modal max-h-[60vh] overflow-hidden rounded border border-white/5 my-2">
+                <button onclick="prevImage(event)" class="nav-arrow absolute left-4 z-20 text-3xl md:text-4xl select-none">&lsaquo;</button>
+                <img id="modal-img" src="" alt="作品集" class="max-w-full max-h-[60vh] object-contain cursor-pointer transition-all duration-500" onclick="nextImage(event)">
+                <button onclick="nextImage(event)" class="nav-arrow absolute right-4 z-20 text-3xl md:text-4xl select-none">&rsaquo;</button>
+            </div>
+
+            <div class="w-full flex flex-col items-center mt-4">
+                <p id="modal-desc" class="text-sm tracking-wide text-[rgba(244,241,222,0.8)] text-center max-w-xl min-h-[2.5rem]"></p>
+                <div id="modal-dots" class="flex gap-2 mt-4"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const dot = document.getElementById('cursor-dot');
+        const outline = document.getElementById('cursor-outline');
+
+        const teamWorks = {
+            member1: {
+                author: '洪冠鑫 作品',
+                list: [
+                    { src: 'work1_1.jpg', title: '', desc: '' },
+                    { src: 'work1_2.jpg', title: '', desc: '' },
+                    { src: 'work1_3.jpg', title: '', desc: '' },
+                    { src: 'work1_4.jpg', title: '', desc: '' },
+                    { src: 'work1_5.jpg', title: '', desc: '' },
+                    { src: 'work1_6.jpg', title: '', desc: '' }
+                ]
+            },
+            member2: {
+                author: '劉松能 作品',
+                list: [
+                    { src: 'work2_1.jpg', title: '', desc: '' },
+                    { src: 'work2_2.jpg', title: '', desc: '' },
+                    { src: 'work2_3.jpg', title: '', desc: '' },
+                    { src: 'work2_4.jpg', title: '', desc: '' },
+                    { src: 'work2_5.jpg', title: '', desc: '' },
+                    { src: 'work2_6.jpg', title: '', desc: '' }
+                ]
+            },
+            member3: {
+                author: '卜君澤 作品',
+                list: [
+                    { src: 'work3_1.jpg', title: '', desc: '' },
+                    { src: 'work3_2.jpg', title: '', desc: '' },
+                    { src: 'work3_3.jpg', title: '', desc: '' },
+                    { src: 'work3_4.jpg', title: '', desc: '' },
+                    { src: 'work3_5.jpg', title: '', desc: '' },
+                    { src: 'work3_6.jpg', title: '', desc: '' }
+                ]
+            }
+        };
+
+        let currentMemberKey = 'member1';
+        let currentImgIndex = 0;
+
+        const modal = document.getElementById('works-modal');
+        const modalImg = document.getElementById('modal-img');
+        const modalTitle = document.getElementById('modal-title');
+        const modalAuthor = document.getElementById('modal-author');
+        const modalDesc = document.getElementById('modal-desc');
+        const modalDotsContainer = document.getElementById('modal-dots');
+
+        function initDots() {
+            modalDotsContainer.innerHTML = '';
+            const worksList = teamWorks[currentMemberKey].list;
+            worksList.forEach((_, index) => {
+                const dotElement = document.createElement('div');
+                dotElement.className = `w-1.5 h-1.5 rounded-full transition-all duration-300 ${index === currentImgIndex ? 'bg-[#c5a059] w-4' : 'bg-white/20'}`;
+                modalDotsContainer.appendChild(dotElement);
+            });
+        }
+
+        function updateModalContent() {
+            const memberData = teamWorks[currentMemberKey];
+            const itemData = memberData.list[currentImgIndex];
+            
+            modalImg.style.opacity = '0';
+            setTimeout(() => {
+                modalImg.src = itemData.src;
+                modalTitle.innerText = itemData.title;
+                modalAuthor.innerText = memberData.author;
+                modalDesc.innerText = itemData.desc;
+                modalImg.style.opacity = '1';
+                initDots();
+            }, 200);
+        }
+
+        function openWorks(memberKey) {
+            currentMemberKey = memberKey;
+            currentImgIndex = 0;
+            modal.classList.add('open');
+            modal.classList.remove('pointer-events-none');
+            modal.style.opacity = '1';
+            updateModalContent();
+        }
+
+        function closeWorks() {
+            modal.classList.remove('open');
+            modal.classList.add('pointer-events-none');
+            modal.style.opacity = '0';
+        }
+
+        function nextImage(e) {
+            if(e) e.stopPropagation();
+            const total = teamWorks[currentMemberKey].list.length;
+            currentImgIndex = (currentImgIndex + 1) % total;
+            updateModalContent();
+        }
+
+        function prevImage(e) {
+            if(e) e.stopPropagation();
+            const total = teamWorks[currentMemberKey].list.length;
+            currentImgIndex = (currentImgIndex - 1 + total) % total;
+            updateModalContent();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (!modal.classList.contains('pointer-events-none')) {
+                if (e.key === 'ArrowRight') nextImage();
+                if (e.key === 'ArrowLeft') prevImage();
+                if (e.key === 'Escape') closeWorks();
+            }
+        });
+
+        if(dot && outline) {
+            document.addEventListener('mousemove', (e) => {
+                dot.style.left = e.clientX + 'px';
+                dot.style.top = e.clientY + 'px';
+                outline.style.left = e.clientX + 'px';
+                outline.style.top = e.clientY + 'px';
+            });
+
+            const bindCursorEvents = () => {
+                const items = document.querySelectorAll('a, button, .group, .nav-arrow, #modal-img');
+                items.forEach(item => {
+                    item.addEventListener('mouseenter', () => outline.style.transform = 'translate(-50%, -50%) scale(1.4)');
+                    item.addEventListener('mouseleave', () => outline.style.transform = 'translate(-50%, -50%) scale(1)');
+                });
+            };
+            bindCursorEvents();
+            
+            const observer = new MutationObserver(bindCursorEvents);
+            observer.observe(modal, { attributes: true, attributeFilter: ['class'] });
+        }
+
+        // 置頂按鈕顯示與滾動邏輯
+        const topBtn = document.getElementById('top-btn');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 300) {
+                topBtn.classList.add('show');
+            } else {
+                topBtn.classList.remove('show');
+            }
+        });
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 天燈粒子效果
+        document.addEventListener("DOMContentLoaded", () => {
+            const container = document.createElement('div');
+            container.className = 'dynamic-dots';
+            document.body.appendChild(container);
+
+            const dotCount = 35;
+            for (let i = 0; i < dotCount; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'dot';
+                const size = Math.random() * 2.5 + 1.5; 
+                const posX = Math.random() * 100;
+                const posY = Math.random() * 110; 
+                const duration = Math.random() * 3 + 4;       
+                const driftDuration = Math.random() * 12 + 18; 
+                const delay = Math.random() * -20;            
+
+                dot.style.width = `${size}px`;
+                dot.style.height = `${size}px`;
+                dot.style.left = `${posX}%`;
+                dot.style.top = `${posY}%`;
+                
+                dot.style.setProperty('--duration', `${duration}s`);
+                dot.style.setProperty('--drift-duration', `${driftDuration}s`);
+                dot.style.setProperty('--delay', `${delay}s`);
+
+                if (Math.random() > 0.6) {
+                    dot.style.backgroundColor = 'rgba(197, 160, 89, 0.55)';
+                    dot.style.boxShadow = '0 0 6px rgba(197, 160, 89, 0.3)';
+                }
+                container.appendChild(dot);
+            }
+        });
+    </script>
+</body>
+</html>

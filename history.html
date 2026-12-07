@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>歷史文化 | 祈耀</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght=300;400;500&family=Noto+Serif+TC:wght=600;900&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --bg-dark: #0a0a33; 
+            --accent-gold: #c5a059; 
+            --stamp-red: #b22c2c; 
+            --paper-tint: #f4f1de; 
+        }
+        html, body { 
+            background: var(--bg-dark); 
+            cursor: none; 
+            color: rgba(244, 241, 222, 0.9); 
+            font-family: 'Noto Serif TC', serif; 
+        }
+        
+        /* 隱藏自訂游標在手機端，避免卡頓 */
+        @media (min-width: 1024px) {
+            #cursor-dot { width: 6px; height: 6px; background: var(--accent-gold); position: fixed; pointer-events: none; z-index: 10000; transform: translate(-50%, -50%); border-radius: 50%; }
+            #cursor-outline { width: 44px; height: 44px; border: 1px solid var(--accent-gold); position: fixed; pointer-events: none; z-index: 9999; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); transform: translate(-50%, -50%); border-radius: 50%; opacity: 0.4; }
+        }
+        
+        .paper-overlay { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0.03; background-image: url('https://www.transparenttextures.com/patterns/handmade-paper.png'); }
+        .background-layer { position: fixed; inset: 0; z-index: -1; background-size: 100px 100px; background-image: linear-gradient(rgba(197, 160, 89, 0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(197, 160, 89, 0.015) 1px, transparent 1px); }
+        
+        /* 印章優化 */
+        .stamp { border: 2px solid var(--stamp-red); color: var(--stamp-red); font-size: 14px; writing-mode: vertical-rl; letter-spacing: 4px; box-shadow: inset 0 0 4px rgba(178, 44, 44, 0.2), 0 0 8px rgba(178, 44, 44, 0.1); }
+        
+        /* 金色漸變線 */
+        .gold-line {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+            opacity: 0.6;
+        }
+
+        /* 控制按鈕群組在左下角 */
+        .fixed-action-group {
+            position: fixed;
+            bottom: 40px;
+            left: 40px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        /* 手機端防擠壓調整 */
+        @media (max-width: 768px) {
+            .fixed-action-group {
+                left: 20px;
+                bottom: 25px;
+                gap: 12px;
+            }
+        }
+
+        /* 通用按鈕基礎樣式 */
+        .action-btn { 
+            color: var(--accent-gold); 
+            font-size: 11px; 
+            letter-spacing: 0.3em; 
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); 
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: none;
+            border: none;
+            white-space: nowrap;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .action-btn:hover { 
+            letter-spacing: 0.5em; 
+            color: var(--paper-tint); 
+            transform: translateX(6px);
+        }
+
+        /* 圓形金屬玻璃 Icon 容器與動態特效 */
+        .btn-icon-box {
+            width: 46px;
+            height: 46px;
+            flex-shrink: 0;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s ease;
+        }
+        .action-btn:hover .btn-icon-box {
+            transform: scale(1.12);
+            filter: drop-shadow(0 0 10px rgba(197, 160, 89, 0.6));
+        }
+        
+        /* 置頂按鈕隱藏/顯示狀態 */
+        #top-btn { 
+            opacity: 0; 
+            pointer-events: none; 
+            transform: translateY(10px);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #top-btn.show { 
+            opacity: 1; 
+            pointer-events: auto; 
+            transform: translateY(0);
+        }
+
+        /* 點點上升特效 */
+        .dynamic-dots {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .dot {
+            position: absolute;
+            background-color: rgba(244, 241, 222, 0.6); 
+            border-radius: 50%;
+            animation: 
+                blink var(--duration) ease-in-out infinite,
+                drift var(--drift-duration) linear infinite;
+            animation-delay: var(--delay);
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 0.1; transform: scale(0.8); }
+            50% { opacity: 0.8; transform: scale(1.3); filter: blur(0.3px); }
+        }
+
+        @keyframes drift {
+            0% { transform: translateY(0) translateX(0); }
+            25% { transform: translateY(-25vh) translateX(15px); }
+            50% { transform: translateY(-50vh) translateX(-10px); }
+            75% { transform: translateY(-75vh) translateX(20px); }
+            100% { transform: translateY(-105vh) translateX(0); }
+        }
+
+        /* 影片播放容器樣式 */
+        .video-container {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%; /* 16:9 比例 */
+            height: 0;
+            overflow: hidden;
+            border-radius: 12px;
+            border: 1px solid rgba(197, 160, 89, 0.3);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(197, 160, 89, 0.1);
+            background: #000;
+        }
+        .video-container iframe, .video-container video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+    </style>
+</head>
+<body class="overflow-x-hidden pb-32">
+    <!-- 通用 SVG 濾鏡定義 -->
+    <svg style="position: absolute; width: 0; height: 0; overflow: hidden;" aria-hidden="true">
+        <defs>
+            <filter id="gold-glow-filter" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+            <linearGradient id="gold-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#c5a059" stop-opacity="0.9"/>
+                <stop offset="50%" stop-color="#f4f1de" stop-opacity="0.6"/>
+                <stop offset="100%" stop-color="#c5a059" stop-opacity="0.3"/>
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <div id="cursor-dot" class="hidden lg:block"></div>
+    <div id="cursor-outline" class="hidden lg:block"></div>
+    
+    <div class="paper-overlay"></div>
+    <div class="background-layer"></div>
+
+    <!-- 左下角按鈕組 -->
+    <div class="fixed-action-group">
+        <!-- 返回主頁按鈕 -->
+        <a id="back-btn" class="action-btn" href="index.html#home">
+            <svg class="btn-icon-box" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="44" fill="rgba(10, 10, 51, 0.85)" stroke="url(#gold-ring-grad)" stroke-width="2.5" filter="url(#gold-glow-filter)" />
+                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(244, 241, 222, 0.15)" stroke-width="1" />
+                <path d="M 50 25 L 24 46 L 29 46 L 29 72 C 29 74 30.5 75 32 75 L 43 75 L 43 57 C 43 53.5 46.5 51 50 51 C 53.5 51 57 53.5 57 57 L 57 75 L 68 75 C 69.5 75 71 74 71 72 L 71 46 L 76 46 Z" 
+                      fill="#f4f1de" stroke="#c5a059" stroke-width="1.5" stroke-linejoin="round" />
+            </svg>
+            <span>返回 / RETURN</span>
+        </a>
+
+        <!-- 置頂按鈕 -->
+        <button id="top-btn" class="action-btn" onclick="scrollToTop()">
+            <svg class="btn-icon-box" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="44" fill="rgba(10, 10, 51, 0.85)" stroke="url(#gold-ring-grad)" stroke-width="2.5" filter="url(#gold-glow-filter)" />
+                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(244, 241, 222, 0.15)" stroke-width="1" />
+                <path d="M 50 24 L 24 48 L 37 48 L 37 75 C 37 76 38 76.5 39 76.5 L 61 76.5 C 62 76.5 63 76 63 75 L 63 48 L 76 48 Z" 
+                      fill="#f4f1de" stroke="#c5a059" stroke-width="1.5" stroke-linejoin="round" />
+            </svg>
+            <span>置頂 / TOP</span>
+        </button>
+    </div>
+
+    <!-- 第一區塊：起源與發展 -->
+    <main class="max-w-5xl mx-auto px-6 pt-20 md:pt-32">
+        <header class="flex flex-col items-center mb-16 md:mb-24 relative">
+            <h1 class="text-4xl md:text-6xl font-black tracking-[0.5em] text-center translate-x-[0.25em] mb-6 text-[#f4f1de]">起源與發展</h1>
+            <div class="gold-line w-48 my-2"></div>
+            <p class="text-[10px] tracking-[0.8em] text-[#c5a059] opacity-50 translate-x-[0.4em] uppercase font-sans mt-2">Origin & Development</p>
+        </header>
+
+        <section class="mb-24 border-l border-r border-[rgba(197,160,89,0.15)] bg-gradient-to-b from-white/[0.02] to-transparent p-8 md:p-12 rounded-xl">
+            <p class="font-sans font-light text-base md:text-lg leading-loose text-justify text-[rgba(244,241,222,0.85)] indent-8">
+                燈籠，乃是古時燈具的一種，早在西元八世紀的唐朝就有記載使用燈籠的起由。中國有燈是秦漢以後的事，有紙燈籠又可能是在西漢紙發明之後。元宵觀燈的習俗起源於漢朝初年，但也有相傳唐明皇於元宵節在上陽宮大陳燈影，是為了慶祝國泰民安，才扎結花燈，借著閃爍不定的燈光，象徵著彩龍兆祥，民富國強，花燈的風氣至今仍廣為流行。
+            </p>
+        </section>
+
+        <section class="space-y-20 relative">
+            <div class="absolute left-1/2 top-0 bottom-0 w-[1px] bg-gradient-to-b from-[rgba(197,160,89,0.2)] via-[rgba(197,160,89,0.05)] to-transparent hidden md:block"></div>
+
+            <div class="flex flex-col md:flex-row md:justify-between items-start relative group">
+                <div class="w-full md:w-[45%] md:text-right">
+                    <span class="text-xs font-sans tracking-widest text-[#c5a059] block mb-2 font-medium">01 / ORIGIN</span>
+                    <h3 class="text-2xl font-bold text-[#f4f1de] mb-4 tracking-wider group-hover:text-[#c5a059] transition-colors duration-300">起源：生活照明</h3>
+                </div>
+                <div class="absolute left-1/2 top-2 transform -translate-x-1/2 w-2 h-2 bg-[#c5a059] border-4 border-[#07071e] rounded-full hidden md:block z-10"></div>
+                <div class="w-full md:w-[45%]">
+                    <p class="font-sans font-light text-sm md:text-base text-[rgba(244,241,222,0.7)] leading-relaxed text-justify">
+                        古代利用竹子輕便、好取材的特性，編成骨架後糊上紙，作為夜間走路的必備燈具，照亮了老祖先在夜色中前行的步伐。
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row-reverse md:justify-between items-start relative group">
+                <div class="w-full md:w-[45%] md:text-left">
+                    <span class="text-xs font-sans tracking-widest text-[#c5a059] block mb-2 font-medium">02 / EVOLUTION</span>
+                    <h3 class="text-2xl font-bold text-[#f4f1de] mb-4 tracking-wider group-hover:text-[#c5a059] transition-colors duration-300">演進：宗教祈福</h3>
+                </div>
+                <div class="absolute left-1/2 top-2 transform -translate-x-1/2 w-2 h-2 bg-[#c5a059] border-4 border-[#07071e] rounded-full hidden md:block z-10"></div>
+                <div class="w-full md:w-[45%]">
+                    <p class="font-sans font-light text-sm md:text-base text-[rgba(244,241,222,0.7)] leading-relaxed text-justify md:text-right">
+                        因「燈籠」與「丁」音近，象徵著「添丁進財」的吉兆。隨後主要演變為宮廟祭祀與神明繞境時的器物，成為神明與常民家戶之間，最溫慢的守護象徵。
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row md:justify-between items-start relative group">
+                <div class="w-full md:w-[45%] md:text-right">
+                    <span class="text-xs font-sans tracking-widest text-[#c5a059] block mb-2 font-medium">03 / ZENITH</span>
+                    <h3 class="text-2xl font-bold text-[#f4f1de] mb-4 tracking-wider group-hover:text-[#c5a059] transition-colors duration-300">巔峰：工藝藝術</h3>
+                </div>
+                <div class="absolute left-1/2 top-2 transform -translate-x-1/2 w-2 h-2 bg-[#c5a059] border-4 border-[#07071e] rounded-full hidden md:block z-10"></div>
+                <div class="w-full md:w-[45%]">
+                    <p class="font-sans font-light text-sm md:text-base text-[rgba(244,241,222,0.7)] leading-relaxed text-justify">
+                        隨時代發展出極其精細的「剖竹編架」與「手繪彩繪」技藝。如著名老店「春秋美術社」等職人，將原先實用的照明工具，提煉至精美的藝術品等級。
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row-reverse md:justify-between items-start relative group">
+                <div class="w-full md:w-[45%] md:text-left">
+                    <span class="text-xs font-sans tracking-widest text-[#c5a059] block mb-2 font-medium">04 / MODERNITY</span>
+                    <h3 class="text-2xl font-bold text-[#f4f1de] mb-4 tracking-wider group-hover:text-[#c5a059] transition-colors duration-300">現代：文化傳承</h3>
+                </div>
+                <div class="absolute left-1/2 top-2 transform -translate-x-1/2 w-2 h-2 bg-[#c5a059] border-4 border-[#07071e] rounded-full hidden md:block z-10"></div>
+                <div class="w-full md:w-[45%]">
+                    <p class="font-sans font-light text-sm md:text-base text-[rgba(244,241,222,0.7)] leading-relaxed text-justify md:text-right">
+                        面對當代大量廉價塑膠燈籠的衝擊，傳統竹編燈籠積極轉型。走向文創手作體驗與精緻空間裝飾，跨越時代，強調著機器無法取代的職人手作溫度。
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 第二區塊：民俗寓意 -->
+    <main class="max-w-5xl mx-auto px-6 pt-20 md:pt-32">
+        <header class="flex flex-col items-center mb-16 md:mb-24 relative">
+            <h1 class="text-4xl md:text-6xl font-black tracking-[0.5em] text-center translate-x-[0.25em] mb-6 text-[#f4f1de]">民俗寓意</h1>
+            <div class="gold-line w-48 my-2"></div>
+            <p class="text-[10px] tracking-[0.8em] text-[#c5a059] opacity-50 translate-x-[0.4em] uppercase font-sans mt-2">Auspicious Meanings</p>
+        </header>
+
+        <section class="space-y-20 relative">
+            <div class="absolute left-1/2 top-0 bottom-0 w-[1px] bg-gradient-to-b from-[rgba(197,160,89,0.2)] via-[rgba(197,160,89,0.05)] to-transparent hidden md:block"></div>
+
+            <div class="flex flex-col md:flex-row md:justify-between items-start relative group">
+                <div class="w-full md:w-[45%] md:text-right">
+                    <span class="text-xs font-sans tracking-widest text-[#c5a059] block mb-2 font-medium">01 / FAMILY REPRODUCTION</span>
+                    <h3 class="text-2xl font-bold text-[#f4f1de] mb-4 tracking-wider group-hover:text-[#c5a059] transition-colors duration-300">家族繁衍</h3>
+                </div>
+                <div class="absolute left-1/2 top-2 transform -translate-x-1/2 w-2 h-2 bg-[#c5a059] border-4 border-[#07071e] rounded-full hidden md:block z-10"></div>
+                <div class="w-full md:w-[45%]">
+                    <p class="font-sans font-light text-sm md:text-base text-[rgba(244,241,222,0.7)] leading-relaxed text-justify mb-2">
+                       家族繁衍燈火傳承：象徵家族薪火相傳，生生不息。
+                    </p>
+                    <p class="font-sans font-light text-sm md:text-base text-[rgba(244,241,222,0.7)] leading-relaxed text-justify">
+                       添丁進財：因燈與丁音近，寓意人丁興旺。
+                    </p>
+                </div>
+            </div>
+            
+            <div class="flex flex-col md:flex-row-reverse md:justify-between items-start relative group">
+                <div class="w-full md:w-[45%] md:text-left">
+                    <span class="text-xs font-sans tracking-widest text-[#c5a059] block mb-2 font-medium">02 / RELIGIOUS BLESSINGS</span>
+                    <h3 class="text-2xl font-bold text-[#f4f1de] mb-4 tracking-wider group-hover:text-[#c5a059] transition-colors duration-300">宗教祈福</h3>
+                </div>
+                <div class="absolute left-1/2 top-2 transform -translate-x-1/2 w-2 h-2 bg-[#c5a059] border-4 border-[#07071e] rounded-full hidden md:block z-10"></div>
+                <div class="w-full md:w-[45%]">
+                    <p class="font-sans font-light text-sm md:text-base text-[rgba(244,241,222,0.7)] leading-relaxed text-justify md:text-right mb-2">
+                        神明指引：掛於廟前為神明照路，指引信眾平安。
+                    </p>
+                    <p class="font-sans font-light text-sm md:text-base text-[rgba(244,241,222,0.7)] leading-relaxed text-justify md:text-right">
+                        祈求吉慶：常見於燈籠題字，祈求好事發生、災厄遠離。
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row md:justify-between items-start relative group">
+                <div class="w-full md:w-[45%] md:text-right">
+                    <span class="text-xs font-sans tracking-widest text-[#c5a059] block mb-2 font-medium">03 / SOCIAL STATUS</span>
+                    <h3 class="text-2xl font-bold text-[#f4f1de] mb-4 tracking-wider group-hover:text-[#c5a059] transition-colors duration-300">社會地位</h3>
+                </div>
+                <div class="absolute left-1/2 top-2 transform -translate-x-1/2 w-2 h-2 bg-[#c5a059] border-4 border-[#07071e] rounded-full hidden md:block z-10"></div>
+                <div class="w-full md:w-[45%]">
+                    <p class="font-sans font-light text-sm md:text-base text-[rgba(244,241,222,0.7)] leading-relaxed text-justify mb-2">
+                       門楣家風：姓氏燈掛於門口，顯耀家族名望與祖訓。
+                    </p>
+                    <p class="font-sans font-light text-sm md:text-base text-[rgba(244,241,222,0.7)] leading-relaxed text-justify">
+                       功名利祿：特定圖騰（如鯉魚跳龍門）寓意金榜題名。
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row-reverse md:justify-between items-start relative group">
+                <div class="w-full md:w-[45%] md:text-left">
+                    <span class="text-xs font-sans tracking-widest text-[#c5a059] block mb-2 font-medium">04 / IMAGE VOCABULARY</span>
+                    <h3 class="text-2xl font-bold text-[#f4f1de] mb-4 tracking-wider group-hover:text-[#c5a059] transition-colors duration-300">圖像語彙 </h3>
+                </div>
+                <div class="absolute left-1/2 top-2 transform -translate-x-1/2 w-2 h-2 bg-[#c5a059] border-4 border-[#07071e] rounded-full hidden md:block z-10"></div>
+                <div class="w-full md:w-[45%]">
+                    <p class="font-sans font-light text-sm md:text-base text-[rgba(244,241,222,0.7)] leading-relaxed text-justify md:text-right mb-2">
+                        龍鳳呈祥：象徵富貴吉祥、陰陽調和。
+                    </p>
+                    <p class="font-sans font-light text-sm md:text-base text-[rgba(244,241,222,0.7)] leading-relaxed text-justify md:text-right">
+                        松鶴延年：畫於燈上，代表長壽與健康。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 底部採訪影片專區 (並排或單欄) -->
+        <section class="mt-28 pt-16 border-t border-[rgba(197,160,89,0.2)]">
+            <div class="text-center mb-12">
+                <h2 class="text-2xl md:text-3xl font-bold text-[#f4f1de] tracking-[0.3em] mb-3">職人專訪影片</h2>
+                <p class="text-xs tracking-[0.4em] text-[#c5a059] uppercase font-sans">Craftsman Interviews</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+                <div class="md:col-span-2">
+                    <div class="max-w-3xl mx-auto w-full">
+                        <div class="video-container mb-3">
+                            <iframe src="https://www.youtube.com/embed/sxcfaNgsZJI" title="祈耀" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        </div>
+                        <p class="text-center text-xs tracking-widest text-[#c5a059] opacity-80 font-sans">【 祈耀 】</p>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="">
+                        <div class="video-container mb-3">
+                            <iframe src="https://www.youtube.com/embed/Zmiobzn4aO4" title="燈籠顏色代表了什麼" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        </div>
+                        <p class="text-center text-xs tracking-widest text-[#c5a059] opacity-80 font-sans">【 燈籠顏色代表了什麼 】</p>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="">
+                        <div class="video-container mb-3">
+                            <iframe src="https://www.youtube.com/embed/o-sJuYny440" title="燈籠上的物種" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        </div>
+                        <p class="text-center text-xs tracking-widest text-[#c5a059] opacity-80 font-sans">【 燈籠上的物種 】</p>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="">
+                        <div class="video-container mb-3">
+                            <iframe src="https://www.youtube.com/embed/ZWRccKBO7is" title="燈籠上的神明" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        </div>
+                        <p class="text-center text-xs tracking-widest text-[#c5a059] opacity-80 font-sans">【 燈籠上的神明 】</p>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="">
+                        <div class="video-container mb-3">
+                            <iframe src="https://www.youtube.com/embed/1FtSxvR8kjE" title="廟裡掛著的燈籠" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        </div>
+                        <p class="text-center text-xs tracking-widest text-[#c5a059] opacity-80 font-sans">【 廟裡掛著的燈籠 】</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="mt-20 flex flex-col items-center opacity-30">
+            <div class="text-[11px] tracking-[0.5em] font-sans">祈求耀眼 · 文化不熄</div>
+        </footer>
+    </main>
+
+    <script>
+        const dot = document.getElementById('cursor-dot');
+        const outline = document.getElementById('cursor-outline');
+
+        if(dot && outline) {
+            document.addEventListener('mousemove', (e) => {
+                dot.style.left = e.clientX + 'px';
+                dot.style.top = e.clientY + 'px';
+                outline.style.left = e.clientX + 'px';
+                outline.style.top = e.clientY + 'px';
+            });
+
+            const links = document.querySelectorAll('a, button, .group');
+            links.forEach(link => {
+                link.addEventListener('mouseenter', () => outline.style.transform = 'translate(-50%, -50%) scale(1.5)');
+                link.addEventListener('mouseleave', () => outline.style.transform = 'translate(-50%, -50%) scale(1)');
+            });
+        }
+
+        // 滾動監聽與平滑置頂邏輯
+        const topBtn = document.getElementById('top-btn');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 300) {
+                topBtn.classList.add('show');
+            } else {
+                topBtn.classList.remove('show');
+            }
+        });
+
+        function scrollToTop() {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        }
+
+        // 動態生成「飄移上升」白點的 JS 邏輯
+        document.addEventListener("DOMContentLoaded", () => {
+            const container = document.createElement('div');
+            container.className = 'dynamic-dots';
+            document.body.appendChild(container);
+
+            const dotCount = 35; 
+
+            for (let i = 0; i < dotCount; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'dot';
+                
+                const size = Math.random() * 2 + 3; 
+                const posX = Math.random() * 100;
+                const posY = Math.random() * 110; 
+                
+                const duration = Math.random() * 3 + 4;       
+                const driftDuration = Math.random() * 15 + 20; 
+                const delay = Math.random() * -30;            
+
+                dot.style.width = `${size}px`;
+                dot.style.height = `${size}px`;
+                dot.style.left = `${posX}%`;
+                dot.style.top = `${posY}%`;
+                
+                dot.style.setProperty('--duration', `${duration}s`);
+                dot.style.setProperty('--drift-duration', `${driftDuration}s`);
+                dot.style.setProperty('--delay', `${delay}s`);
+
+                if (Math.random() > 0.6) {
+                    dot.style.backgroundColor = 'rgba(197, 160, 89, 0.5)';
+                    dot.style.boxShadow = '0 0 4px rgba(197, 160, 89, 0.3)';
+                }
+
+                container.appendChild(dot);
+            }
+        });
+    </script>
+    <!-- 本機直接打開 (file://) 時 YouTube 無法內嵌播放 (錯誤 153)，改顯示縮圖並在 YouTube 開啟；放上網站後會自動恢復內嵌播放 -->
+    <script>
+    (function () {
+        if (/^https?:$/.test(location.protocol)) return;
+        const idOf = (url) => { const m = url.match(/youtube\.com\/embed\/([\w-]+)/); return m && m[1]; };
+        document.querySelectorAll('.video-container iframe').forEach((f) => {
+            const id = idOf(f.src);
+            if (!id) return;
+            const a = document.createElement('a');
+            a.href = 'https://www.youtube.com/watch?v=' + id;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.title = f.title + '（在 YouTube 觀看）';
+            a.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000 center/cover no-repeat;background-image:url(https://i.ytimg.com/vi/' + id + '/hqdefault.jpg);';
+            a.innerHTML = '<span style="width:64px;height:64px;border:1px solid #c5a059;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(10,10,51,.8)"><svg viewBox="0 0 24 24" style="width:24px;height:24px;fill:#c5a059;transform:translateX(2px)"><path d="M8 5v14l11-7z"/></svg></span>';
+            f.replaceWith(a);
+        });
+        if (typeof window.openMediaModal === 'function') {
+            const orig = window.openMediaModal;
+            window.openMediaModal = function (type, url, title) {
+                const id = type === 'video' && idOf(url);
+                if (id) { window.open('https://www.youtube.com/watch?v=' + id, '_blank', 'noopener'); return; }
+                return orig.apply(this, arguments);
+            };
+        }
+    })();
+    </script>
+</body>
+</html>

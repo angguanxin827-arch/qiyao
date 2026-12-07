@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工藝傳承 | 祈耀</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght=100;300;400;500&family=Noto+Serif+TC:wght=600;900&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --bg-dark: #0a0a33; 
+            --accent-gold: #c5a059; 
+            --stamp-red: #b22c2c; 
+            --paper-tint: #f4f1de; 
+        }
+        html, body { 
+            background: var(--bg-dark); 
+            cursor: auto; 
+            color: rgba(244, 241, 222, 0.9); 
+            font-family: 'Noto Serif TC', serif; 
+        }
+        
+        /* 僅在桌面端啟用自訂游標並隱藏預設游標，設定最高 z-index 確保不被 Modal 遮擋 */
+        @media (min-width: 1024px) {
+            html, body { cursor: none; }
+            #cursor-dot { width: 6px; height: 6px; background: var(--accent-gold); position: fixed; pointer-events: none; z-index: 100000; transform: translate(-50%, -50%); border-radius: 50%; }
+            #cursor-outline { width: 44px; height: 44px; border: 1px solid var(--accent-gold); position: fixed; pointer-events: none; z-index: 99999; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); transform: translate(-50%, -50%); border-radius: 50%; opacity: 0.4; }
+        }
+        
+        .paper-overlay { position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0.03; background-image: url('https://www.transparenttextures.com/patterns/handmade-paper.png'); }
+        .background-layer { position: fixed; inset: 0; z-index: -1; background-size: 100px 100px; background-image: linear-gradient(rgba(197, 160, 89, 0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(197, 160, 89, 0.015) 1px, transparent 1px); }
+        
+        /* 金色漸變線 */
+        .gold-line {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+            opacity: 0.6;
+        }
+
+        /* 左下角固定按鈕群組 */
+        .fixed-action-group {
+            position: fixed;
+            bottom: 40px;
+            left: 40px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        @media (max-width: 768px) {
+            .fixed-action-group {
+                left: 20px;
+                bottom: 25px;
+                gap: 12px;
+            }
+        }
+
+        /* 通用按鈕基礎樣式 */
+        .action-btn { 
+            color: var(--accent-gold); 
+            font-size: 11px; 
+            letter-spacing: 0.3em; 
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); 
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: none;
+            border: none;
+            white-space: nowrap;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .action-btn:hover { 
+            letter-spacing: 0.5em; 
+            color: var(--paper-tint); 
+            transform: translateX(6px);
+        }
+
+        /* 圓形金屬玻璃 Icon 容器與動態特效 */
+        .btn-icon-box {
+            width: 46px;
+            height: 46px;
+            flex-shrink: 0;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s ease;
+        }
+        .action-btn:hover .btn-icon-box {
+            transform: scale(1.12);
+            filter: drop-shadow(0 0 10px rgba(197, 160, 89, 0.6));
+        }
+        
+        /* 置頂按鈕隱藏/顯示狀態 */
+        #top-btn { 
+            opacity: 0; 
+            pointer-events: none; 
+            transform: translateY(10px);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #top-btn.show { 
+            opacity: 1; 
+            pointer-events: auto; 
+            transform: translateY(0);
+        }
+
+        /* 內容卡片質感 */
+        .craft-card {
+            background: rgba(10, 10, 51, 0.5);
+            border: 1px solid rgba(197, 160, 89, 0.2);
+            backdrop-filter: blur(12px);
+            transition: all 0.5s ease;
+        }
+        .craft-card:hover {
+            border-color: rgba(197, 160, 89, 0.4);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        /* 作品藝廊卡片 */
+        .work-item {
+            background: rgba(10, 10, 51, 0.6);
+            border: 1px solid rgba(197, 160, 89, 0.2);
+            backdrop-filter: blur(8px);
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: pointer;
+            overflow: hidden;
+        }
+        .work-item:hover {
+            border-color: var(--accent-gold);
+            transform: translateY(-6px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.6), 0 0 15px rgba(197, 160, 89, 0.2);
+        }
+        .work-item img {
+            transition: transform 0.7s ease, opacity 0.5s ease;
+        }
+        .work-item:hover img {
+            transform: scale(1.06);
+            opacity: 1;
+        }
+
+        /* 印章樣式 */
+        .stamp-tag {
+            border: 1px solid var(--stamp-red);
+            color: var(--stamp-red);
+            font-size: 10px;
+            padding: 2px 6px;
+            letter-spacing: 1px;
+            background: rgba(178, 44, 44, 0.08);
+        }
+
+        /* ─── 【天燈隨風上升飄移 CSS】 ─── */
+        .dynamic-dots {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .dot {
+            position: absolute;
+            background-color: rgba(244, 241, 222, 0.6);
+            border-radius: 50%;
+            animation: 
+                blink var(--duration) ease-in-out infinite,
+                drift var(--drift-duration) linear infinite;
+            animation-delay: var(--delay);
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 0.1; transform: scale(0.8); }
+            50% { opacity: 0.8; transform: scale(1.3); filter: blur(0.3px); }
+        }
+
+        @keyframes drift {
+            0% { transform: translateY(0) translateX(0); }
+            25% { transform: translateY(-25vh) translateX(15px); }
+            50% { transform: translateY(-50vh) translateX(-10px); }
+            75% { transform: translateY(-75vh) translateX(20px); }
+            100% { transform: translateY(-105vh) translateX(0); }
+        }
+        /* 影片播放容器樣式 (16:9 比例) */
+        .video-container {
+            position: relative;
+            width: 100%;
+            padding-bottom: 56.25%;
+            height: 0;
+            overflow: hidden;
+            border-radius: 12px;
+            border: 1px solid rgba(197, 160, 89, 0.3);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(197, 160, 89, 0.1);
+            background: #000;
+        }
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+    </style>
+</head>
+<body class="overflow-x-hidden pb-32">
+    <!-- 通用 SVG 濾鏡定義 -->
+    <svg style="position: absolute; width: 0; height: 0; overflow: hidden;" aria-hidden="true">
+        <defs>
+            <filter id="gold-glow-filter" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+            <linearGradient id="gold-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#c5a059" stop-opacity="0.9"/>
+                <stop offset="50%" stop-color="#f4f1de" stop-opacity="0.6"/>
+                <stop offset="100%" stop-color="#c5a059" stop-opacity="0.3"/>
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <div id="cursor-dot" class="hidden lg:block"></div>
+    <div id="cursor-outline" class="hidden lg:block"></div>
+    
+    <div class="paper-overlay"></div>
+    <div class="background-layer"></div>
+
+    <!-- 左下角按鈕組 -->
+    <div class="fixed-action-group">
+        <!-- 返回主頁按鈕 -->
+        <a id="back-btn" class="action-btn" href="index.html#home">
+            <svg class="btn-icon-box" viewBox="0 0 100 100">
+                <!-- 外層發光金屬圈 -->
+                <circle cx="50" cy="50" r="44" fill="rgba(10, 10, 51, 0.85)" stroke="url(#gold-ring-grad)" stroke-width="2.5" filter="url(#gold-glow-filter)" />
+                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(244, 241, 222, 0.15)" stroke-width="1" />
+                <!-- 房屋 Icon -->
+                <path d="M 50 25 L 24 46 L 29 46 L 29 72 C 29 74 30.5 75 32 75 L 43 75 L 43 57 C 43 53.5 46.5 51 50 51 C 53.5 51 57 53.5 57 57 L 57 75 L 68 75 C 69.5 75 71 74 71 72 L 71 46 L 76 46 Z" 
+                      fill="#f4f1de" stroke="#c5a059" stroke-width="1.5" stroke-linejoin="round" />
+            </svg>
+            <span>返回 / RETURN</span>
+        </a>
+
+        <!-- 置頂按鈕 -->
+        <button id="top-btn" class="action-btn" onclick="scrollToTop()">
+            <svg class="btn-icon-box" viewBox="0 0 100 100">
+                <!-- 外層發光金屬圈 -->
+                <circle cx="50" cy="50" r="44" fill="rgba(10, 10, 51, 0.85)" stroke="url(#gold-ring-grad)" stroke-width="2.5" filter="url(#gold-glow-filter)" />
+                <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(244, 241, 222, 0.15)" stroke-width="1" />
+                <!-- 向上箭頭 Icon -->
+                <path d="M 50 24 L 24 48 L 37 48 L 37 75 C 37 76 38 76.5 39 76.5 L 61 76.5 C 62 76.5 63 76 63 75 L 63 48 L 76 48 Z" 
+                      fill="#f4f1de" stroke="#c5a059" stroke-width="1.5" stroke-linejoin="round" />
+            </svg>
+            <span>置頂 / TOP</span>
+        </button>
+    </div>
+
+    <main class="max-w-5xl mx-auto px-6 pt-20 md:pt-32">
+        
+        <header class="flex flex-col items-center mb-16 md:mb-20 relative">
+            <h1 class="text-4xl md:text-6xl font-black tracking-[0.5em] text-center translate-x-[0.25em] mb-6 text-[#f4f1de]">工藝傳承</h1>
+            <div class="gold-line w-48 my-2"></div>
+            <p class="text-[10px] tracking-[0.8em] text-[#c5a059] opacity-50 translate-x-[0.4em] uppercase font-sans mt-2">Heritage & Craftmasters</p>
+        </header>
+
+        <!-- 春秋美術社簡介區塊 -->
+        <section class="mb-20 craft-card p-8 md:p-12 rounded-xl text-center relative overflow-hidden">
+            <div class="absolute -top-12 -left-12 w-24 h-24 border-t border-l border-[#c5a059]/30"></div>
+            <div class="absolute -bottom-12 -right-12 w-24 h-24 border-b border-r border-[#c5a059]/30"></div>
+            
+            <h2 class="text-2xl md:text-3xl tracking-[0.3em] text-[#f4f1de] font-bold mb-6">春秋美術社</h2>
+            <p class="font-sans italic text-base md:text-lg leading-relaxed text-[#c5a059] max-w-2xl mx-auto mb-6">
+                「我們守住的不僅是燈籠，而是一份流傳百年的光影溫度。」
+            </p>
+            <p class="font-sans font-light text-sm md:text-base text-[rgba(244,241,222,0.8)] leading-loose text-justify max-w-3xl mx-auto indent-8">
+                位於彰化的唐家，傳統工藝已默默傳承百年。面對現代廉價塑膠燈籠與工業化浪潮的衝擊，兩代職人守著案頭，將精緻彩繪與竹編工藝推向藝術巔峰，在墨香與竹香之間，持續點亮跨越世代的文化守護之光。
+            </p>
+        </section>
+
+        <div class="space-y-24 relative mb-32">
+            
+            <!-- ─── 第一位師傅：唐秋水 ─── -->
+            <section class="craft-card p-6 md:p-10 rounded-2xl relative">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+                    <!-- 師傅影像卡片 -->
+                    <div class="col-span-1 md:col-span-5 relative overflow-hidden rounded-lg border border-[rgba(197,160,89,0.3)] bg-[#07071e]/70 aspect-[4/5] flex items-center justify-center cursor-pointer group transition-all duration-300 hover:border-[#c5a059]" onclick="openMediaModal('video', 'https://www.youtube.com/embed/vRtnojIc2ug?autoplay=1', '唐秋水 師傅 專訪紀錄')">
+                        <img src="shifu01.jpg" alt="唐秋水師傅" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100">
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                            <div class="w-16 h-16 border border-[#c5a059] rounded-full flex items-center justify-center bg-[#0a0a33]/80 shadow-xl backdrop-blur-sm transform scale-90 group-hover:scale-100 transition-transform duration-500">
+                                <svg class="w-6 h-6 text-[#c5a059] fill-current translate-x-[2px]" viewBox="0 0 24 24">
+                                    <path d="M8 5v14l11-7z"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 內容敘述 -->
+                    <div class="col-span-1 md:col-span-7 md:pl-2 space-y-6">
+                        <div>
+                            <span class="text-xs font-sans tracking-[0.25em] text-[#c5a059] block mb-2 font-medium uppercase">The Second Generation</span>
+                            <h3 class="text-3xl font-bold text-[#f4f1de] tracking-wider">唐秋水 師傅</h3>
+                            <p class="text-sm text-[#c5a059] opacity-80 mt-1">畫燈一甲子的「市寶」 / 春秋美術社第二代傳人</p>
+                        </div>
+                        
+                        <div class="gold-line w-full"></div>
+
+                        <div class="space-y-5 font-sans font-light text-sm md:text-base text-[rgba(244,241,222,0.85)] leading-relaxed">
+                            <div class="border-l-2 border-[rgba(197,160,89,0.4)] pl-4 space-y-1">
+                                <h4 class="text-[#f4f1de] font-semibold tracking-wide text-base">匠人絕活</h4>
+                                <p><strong>手繪燈籠：</strong>擅長於燈籠紙面繪製極其繁複流暢的龍鳳、花鳥以及生動的神明故事圖樣。</p>
+                                <p><strong>手繪玻璃「觀音彩」：</strong>工藝精湛細緻，其代表性手繪作品更榮獲「國立傳統藝術中心」永久典藏。</p>
+                            </div>
+                            
+                            <div class="border-l-2 border-[rgba(197,160,89,0.4)] pl-4 space-y-1">
+                                <h4 class="text-[#f4f1de] font-semibold tracking-wide text-base">工藝殊榮</h4>
+                                <p>歷屆彰化市長親自譽為珍貴的<strong>「市寶」</strong>。</p>
+                                <p><strong>2018年</strong>榮獲第25屆<strong>「全球中華文化藝術薪傳獎－民俗工藝類」</strong>至高肯定。</p>
+                            </div>
+
+                            <div class="border-l-2 border-[rgba(197,160,89,0.4)] pl-4">
+                                <h4 class="text-[#f4f1de] font-semibold mb-1 tracking-wide text-base">藝術特色</h4>
+                                <p class="text-justify leading-relaxed">唐秋水師傅一身集結了<strong>書法、彩繪、雕刻</strong>於一身。其畫風極其細膩傳神，每一筆線條與皴染，都充盈著深厚的傳統文化底蘊與歷史厚重感。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ─── 第二位師傅：唐嘉興 ─── -->
+            <section class="craft-card p-6 md:p-10 rounded-2xl relative">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+                    <!-- 師傅影像卡片 -->
+                    <div class="col-span-1 md:col-span-5 relative overflow-hidden rounded-lg border border-[rgba(197,160,89,0.3)] bg-[#07071e]/70 aspect-[4/5] flex items-center justify-center cursor-pointer group transition-all duration-300 hover:border-[#c5a059]" onclick="openMediaModal('video', 'https://www.youtube.com/embed/A6ZLSo_JuN0?autoplay=1', '唐嘉興 師傅 專訪紀錄')">
+                        <img src="shifu02.jpg" alt="唐嘉興師傅" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100">
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                            <div class="w-16 h-16 border border-[#c5a059] rounded-full flex items-center justify-center bg-[#0a0a33]/80 shadow-xl backdrop-blur-sm transform scale-90 group-hover:scale-100 transition-transform duration-500">
+                                <svg class="w-6 h-6 text-[#c5a059] fill-current translate-x-[2px]" viewBox="0 0 24 24">
+                                    <path d="M8 5v14l11-7z"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 內容敘述 -->
+                    <div class="col-span-1 md:col-span-7 md:pl-2 space-y-6">
+                        <div>
+                            <span class="text-xs font-sans tracking-[0.25em] text-[#c5a059] block mb-2 font-medium uppercase">The Third Generation</span>
+                            <h3 class="text-3xl font-bold text-[#f4f1de] tracking-wider">唐嘉興 師傅</h3>
+                            <p class="text-sm text-[#c5a059] opacity-80 mt-1">辭教職接家業的接班人 / 春秋美術社第三代傳人</p>
+                        </div>
+                        
+                        <div class="gold-line w-full"></div>
+
+                        <div class="space-y-5 font-sans font-light text-sm md:text-base text-[rgba(244,241,222,0.85)] leading-relaxed">
+                            <div class="border-l-2 border-[rgba(197,160,89,0.4)] pl-4">
+                                <h4 class="text-[#f4f1de] font-semibold mb-1 tracking-wide text-base">守護背景</h4>
+                                <p class="text-justify">原為穩定的國小老師，眼見燈籠傳統工藝面臨斷代，為了守護這份傳承百年的家族熱忱，毅然決定辭職返鄉，全心鑽研家業。</p>
+                            </div>
+                            
+                            <div class="border-l-2 border-[rgba(197,160,89,0.4)] pl-4 space-y-1">
+                                <h4 class="text-[#f4f1de] font-semibold tracking-wide text-base">博採眾長</h4>
+                                <p class="text-justify"><strong>向南投國寶級竹編藝師李榮烈學習：</strong>苦修竹編技藝與肌理，強化骨架結構。</p>
+                                <p class="text-justify"><strong>向鹿港老阿婆誠心求藝：</strong>用真誠打動前輩，學會極度考驗經驗與力道的「手工剖竹秘訣」。</p>
+                            </div>
+
+                            <div class="border-l-2 border-[rgba(197,160,89,0.4)] pl-4 space-y-1">
+                                <h4 class="text-[#f4f1de] font-semibold tracking-wide text-base">匠人成就與當代創新</h4>
+                                <p class="text-justify">目前是<strong>全台唯一</strong>能獨立一人從剖竹、編織、裱布一路到彩繪，獨立完整完成全套傳統竹篾燈籠的極致匠人。</p>
+                                <p class="text-justify"><strong>文創革新：</strong>成功開發手掌大小的<strong>「創意平安燈」</strong>，大膽嘗試新穎斑斕的用色與現代語彙，成功打入年輕世代，讓古老手藝跨越同溫層。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- ─── 師傅專訪影片 ─── -->
+        <section class="mt-28 pt-16 border-t border-[rgba(197,160,89,0.2)]">
+            <div class="text-center mb-12 space-y-3">
+                <span class="text-xs font-sans tracking-[0.4em] text-[#c5a059] uppercase opacity-80">Craftsman Interviews</span>
+                <h2 class="text-3xl font-bold tracking-[0.2em] text-[#f4f1de]">職人專訪影片</h2>
+                <div class="gold-line w-24 mx-auto mt-2"></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+                <div>
+                    <div class="">
+                        <div class="video-container mb-3">
+                            <iframe src="https://www.youtube.com/embed/3yfR5tuOOtU" title="如何踏入這個行業" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        </div>
+                        <p class="text-center text-xs tracking-widest text-[#c5a059] opacity-80 font-sans">【 如何踏入這個行業 】</p>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="">
+                        <div class="video-container mb-3">
+                            <iframe src="https://www.youtube.com/embed/04zRSxEhxJk" title="師傅親手做的第一件作品" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        </div>
+                        <p class="text-center text-xs tracking-widest text-[#c5a059] opacity-80 font-sans">【 師傅親手做的第一件作品 】</p>
+                    </div>
+                </div>
+
+                <div class="md:col-span-2">
+                    <div class="max-w-3xl mx-auto w-full">
+                        <div class="video-container mb-3">
+                            <iframe src="https://www.youtube.com/embed/VUTNPXOnA-M" title="培養新的傳承者" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                        </div>
+                        <p class="text-center text-xs tracking-widest text-[#c5a059] opacity-80 font-sans">【 培養新的傳承者 】</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ─── 底部：師傅作品典藏藝廊 (Selected Works) ─── -->
+        <section class="mt-28 space-y-12">
+            
+            <div class="text-center space-y-3">
+                <span class="text-xs font-sans tracking-[0.4em] text-[#c5a059] uppercase opacity-80">Selected Works Archive</span>
+                <h2 class="text-3xl font-bold tracking-[0.2em] text-[#f4f1de]">師傅作品典藏</h2>
+                <div class="gold-line w-24 mx-auto mt-2"></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                <!-- 作品 1 -->
+                <div class="work-item rounded-xl p-4" onclick="openMediaModal('image', '作品01.jpg', '')">
+                    <div class="relative aspect-[4/3] overflow-hidden rounded-lg bg-[#07071e] mb-3">
+                        <img src="作品01.jpg" alt="" class="w-full h-full object-cover opacity-85">
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="text-base font-bold text-[#f4f1de]"></h4>
+                        <p class="text-xs text-[#c5a059] opacity-70 font-sans">精緻細膩的門神彩繪，筆觸傳神，展現莊嚴與庇佑</p>
+                    </div>
+                </div>
+
+                <!-- 作品 2 -->
+                <div class="work-item rounded-xl p-4" onclick="openMediaModal('image', '作品02.jpg', '')">
+                    <div class="relative aspect-[4/3] overflow-hidden rounded-lg bg-[#07071e] mb-3">
+                        <img src="作品02.jpg" alt="" class="w-full h-full object-cover opacity-85">
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="text-base font-bold text-[#f4f1de]"></h4>
+                        <p class="text-xs text-[#c5a059] opacity-70 font-sans">氣勢磅礴的大型燈籠，滿載繁複線條與鮮豔色彩</p>
+                    </div>
+                </div>
+
+                <!-- 作品 3 -->
+                <div class="work-item rounded-xl p-4" onclick="openMediaModal('image', '作品03.jpg', '')">
+                    <div class="relative aspect-[4/3] overflow-hidden rounded-lg bg-[#07071e] mb-3">
+                        <img src="作品03.jpg" alt="" class="w-full h-full object-cover opacity-85">
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="text-base font-bold text-[#f4f1de]"></h4>
+                        <p class="text-xs text-[#c5a059] opacity-70 font-sans">龍盤虎踞極具生命力，將祥獸威嚴完美凝結於紙面</p>
+                    </div>
+                </div>
+
+                <!-- 作品 4 -->
+                <div class="work-item rounded-xl p-4" onclick="openMediaModal('image', '作品04.jpg', '')">
+                    <div class="relative aspect-[4/3] overflow-hidden rounded-lg bg-[#07071e] mb-3">
+                        <img src="作品04.jpg" alt="" class="w-full h-full object-cover opacity-85">
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="text-base font-bold text-[#f4f1de]"></h4>
+                        <p class="text-xs text-[#c5a059] opacity-70 font-sans">金龍威武靈動，線條皴染細緻，展現一甲子傳統功力</p>
+                    </div>
+                </div>
+
+                <!-- 作品 5 -->
+                <div class="work-item rounded-xl p-4" onclick="openMediaModal('image', '作品05.jpg', '')">
+                    <div class="relative aspect-[4/3] overflow-hidden rounded-lg bg-[#07071e] mb-3">
+                        <img src="作品05.jpg" alt="" class="w-full h-full object-cover opacity-85">
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="text-base font-bold text-[#f4f1de]"></h4>
+                        <p class="text-xs text-[#c5a059] opacity-70 font-sans">色彩濃郁層次分明，神將神態威嚴，為宮廟祈福納祥</p>
+                    </div>
+                </div>
+
+                <!-- 作品 6 -->
+                <div class="work-item rounded-xl p-4" onclick="openMediaModal('image', '作品06.jpg', '')">
+                    <div class="relative aspect-[4/3] overflow-hidden rounded-lg bg-[#07071e] mb-3">
+                        <img src="作品06.jpg" alt="" class="w-full h-full object-cover opacity-85">
+                    </div>
+                    <div class="space-y-1">
+                        <h4 class="text-base font-bold text-[#f4f1de]"></h4>
+                        <p class="text-xs text-[#c5a059] opacity-70 font-sans">手持極致巨作的珍藏合影，記錄下點亮光影的匠心時刻</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <footer class="mt-28 flex flex-col items-center opacity-30">
+            <div class="text-[11px] tracking-[0.5em] font-sans">祈求耀眼 · 工藝不熄</div>
+        </footer>
+    </main>
+
+    <!-- 通用媒體視窗 (Modal) -->
+    <div id="media-modal" class="fixed inset-0 z-[50000] hidden items-center justify-center p-4 bg-black/90 backdrop-blur-md opacity-0 transition-opacity duration-300 cursor-pointer" onclick="closeMediaModal()">
+        <div class="relative w-full max-w-4xl bg-[#0a0a33] border border-[rgba(197,160,89,0.3)] rounded-lg overflow-hidden shadow-2xl p-4 md:p-6 cursor-default" onclick="event.stopPropagation()">
+            <!-- 標題與關閉按鈕 -->
+            <div class="flex justify-between items-center mb-4 border-b border-[rgba(197,160,89,0.2)] pb-2">
+                <h4 id="modal-title" class="text-lg font-bold text-[#f4f1de] tracking-wider"></h4>
+                <button class="text-[#c5a059] hover:text-[#f4f1de] text-2xl font-sans transition-colors cursor-pointer px-2" onclick="closeMediaModal()">&times;</button>
+            </div>
+            <!-- 內容顯示區塊 -->
+            <div id="modal-content" class="relative w-full flex items-center justify-center min-h-[300px] max-h-[70vh] overflow-hidden rounded">
+                <!-- 動態注入 img 或 iframe -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const dot = document.getElementById('cursor-dot');
+        const outline = document.getElementById('cursor-outline');
+
+        // 全局滑鼠移動監聽
+        document.addEventListener('mousemove', (e) => {
+            if (dot && outline) {
+                dot.style.left = e.clientX + 'px';
+                dot.style.top = e.clientY + 'px';
+                outline.style.left = e.clientX + 'px';
+                outline.style.top = e.clientY + 'px';
+            }
+        });
+
+        // 綁定 hover 放大效果
+        document.addEventListener('mouseover', (e) => {
+            if (!outline) return;
+            const target = e.target.closest('a, button, .work-item, [onclick]');
+            if (target) {
+                outline.style.transform = 'translate(-50%, -50%) scale(1.5)';
+            } else {
+                outline.style.transform = 'translate(-50%, -50%) scale(1)';
+            }
+        });
+
+        // 媒體彈窗邏輯
+        const mediaModal = document.getElementById('media-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalContent = document.getElementById('modal-content');
+
+        function openMediaModal(type, url, title) {
+            modalTitle.innerText = title || '';
+            modalContent.innerHTML = '';
+
+            if (type === 'video') {
+                modalContent.innerHTML = `
+                    <div class="relative w-full pt-[56.25%]">
+                        <iframe class="absolute inset-0 w-full h-full rounded" src="${url}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    </div>`;
+            } else {
+                modalContent.innerHTML = `
+                    <img src="${url}" alt="${title}" class="max-w-full max-h-[65vh] object-contain rounded" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1579783902614-a3fb3927b675?auto=format&fit=crop&w=1000&q=80';">
+                `;
+            }
+
+            mediaModal.classList.remove('hidden');
+            mediaModal.classList.add('flex');
+            setTimeout(() => {
+                mediaModal.classList.add('opacity-100');
+            }, 10);
+        }
+
+        function closeMediaModal() {
+            mediaModal.classList.remove('opacity-100');
+            setTimeout(() => {
+                mediaModal.classList.add('hidden');
+                mediaModal.classList.remove('flex');
+                modalContent.innerHTML = '';
+            }, 300);
+        }
+
+        // 滾動監聽與平滑置頂邏輯
+        const topBtn = document.getElementById('top-btn');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 300) {
+                topBtn.classList.add('show');
+            } else {
+                topBtn.classList.remove('show');
+            }
+        });
+
+        function scrollToTop() {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        }
+
+        // 天燈隨風上升動態效果
+        document.addEventListener("DOMContentLoaded", () => {
+            const container = document.createElement('div');
+            container.className = 'dynamic-dots';
+            document.body.appendChild(container);
+
+            const dotCount = 45;
+
+            for (let i = 0; i < dotCount; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'dot';
+                
+                const size = Math.random() * 2.5 + 1.5; 
+                const posX = Math.random() * 100;
+                const posY = Math.random() * 110; 
+                
+                const duration = Math.random() * 3 + 4;       
+                const driftDuration = Math.random() * 15 + 20; 
+                const delay = Math.random() * -30;            
+
+                dot.style.width = `${size}px`;
+                dot.style.height = `${size}px`;
+                dot.style.left = `${posX}%`;
+                dot.style.top = `${posY}%`;
+                
+                dot.style.setProperty('--duration', `${duration}s`);
+                dot.style.setProperty('--drift-duration', `${driftDuration}s`);
+                dot.style.setProperty('--delay', `${delay}s`);
+
+                if (Math.random() > 0.6) {
+                    dot.style.backgroundColor = 'rgba(197, 160, 89, 0.55)';
+                    dot.style.boxShadow = '0 0 6px rgba(197, 160, 89, 0.4)';
+                }
+
+                container.appendChild(dot);
+            }
+        });
+    </script>
+    <!-- 本機直接打開 (file://) 時 YouTube 無法內嵌播放 (錯誤 153)，改顯示縮圖並在 YouTube 開啟；放上網站後會自動恢復內嵌播放 -->
+    <script>
+    (function () {
+        if (/^https?:$/.test(location.protocol)) return;
+        const idOf = (url) => { const m = url.match(/youtube\.com\/embed\/([\w-]+)/); return m && m[1]; };
+        document.querySelectorAll('.video-container iframe').forEach((f) => {
+            const id = idOf(f.src);
+            if (!id) return;
+            const a = document.createElement('a');
+            a.href = 'https://www.youtube.com/watch?v=' + id;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.title = f.title + '（在 YouTube 觀看）';
+            a.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000 center/cover no-repeat;background-image:url(https://i.ytimg.com/vi/' + id + '/hqdefault.jpg);';
+            a.innerHTML = '<span style="width:64px;height:64px;border:1px solid #c5a059;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(10,10,51,.8)"><svg viewBox="0 0 24 24" style="width:24px;height:24px;fill:#c5a059;transform:translateX(2px)"><path d="M8 5v14l11-7z"/></svg></span>';
+            f.replaceWith(a);
+        });
+        if (typeof window.openMediaModal === 'function') {
+            const orig = window.openMediaModal;
+            window.openMediaModal = function (type, url, title) {
+                const id = type === 'video' && idOf(url);
+                if (id) { window.open('https://www.youtube.com/watch?v=' + id, '_blank', 'noopener'); return; }
+                return orig.apply(this, arguments);
+            };
+        }
+    })();
+    </script>
+</body>
+</html>
