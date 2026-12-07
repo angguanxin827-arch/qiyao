@@ -605,24 +605,37 @@
             }
         });
     </script>
-    <!-- 本機直接打開 (file://) 時 YouTube 無法內嵌播放 (錯誤 153)，改顯示縮圖並在 YouTube 開啟；放上網站後會自動恢復內嵌播放 -->
+    <!-- 影片封面：先顯示縮圖（不顯示 YouTube 頻道名稱），點擊後才載入播放器並自動播放；本機直接打開 (file://) 時改在 YouTube 開啟 -->
     <script>
     (function () {
-        if (/^https?:$/.test(location.protocol)) return;
+        const online = /^https?:$/.test(location.protocol);
         const idOf = (url) => { const m = url.match(/youtube\.com\/embed\/([\w-]+)/); return m && m[1]; };
         document.querySelectorAll('.video-container iframe').forEach((f) => {
             const id = idOf(f.src);
             if (!id) return;
-            const a = document.createElement('a');
-            a.href = 'https://www.youtube.com/watch?v=' + id;
-            a.target = '_blank';
-            a.rel = 'noopener';
-            a.title = f.title + '（在 YouTube 觀看）';
-            a.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000 center/cover no-repeat;background-image:url(https://i.ytimg.com/vi/' + id + '/hqdefault.jpg);';
-            a.innerHTML = '<span style="width:64px;height:64px;border:1px solid #c5a059;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(10,10,51,.8)"><svg viewBox="0 0 24 24" style="width:24px;height:24px;fill:#c5a059;transform:translateX(2px)"><path d="M8 5v14l11-7z"/></svg></span>';
-            f.replaceWith(a);
+            const title = f.title;
+            const btn = document.createElement('a');
+            btn.href = 'https://www.youtube.com/watch?v=' + id;
+            btn.target = '_blank';
+            btn.rel = 'noopener';
+            btn.setAttribute('aria-label', '播放：' + title);
+            btn.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000 center/cover no-repeat;background-image:url(https://i.ytimg.com/vi/' + id + '/hqdefault.jpg);cursor:pointer;';
+            btn.innerHTML = '<span style="width:64px;height:64px;border:1px solid #c5a059;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(10,10,51,.8);box-shadow:0 4px 20px rgba(0,0,0,.5)"><svg viewBox="0 0 24 24" style="width:24px;height:24px;fill:#c5a059;transform:translateX(2px)"><path d="M8 5v14l11-7z"/></svg></span>';
+            if (online) {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const p = document.createElement('iframe');
+                    p.src = 'https://www.youtube.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1';
+                    p.title = title;
+                    p.referrerPolicy = 'strict-origin-when-cross-origin';
+                    p.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+                    p.allowFullscreen = true;
+                    btn.replaceWith(p);
+                });
+            }
+            f.replaceWith(btn);
         });
-        if (typeof window.openMediaModal === 'function') {
+        if (!online && typeof window.openMediaModal === 'function') {
             const orig = window.openMediaModal;
             window.openMediaModal = function (type, url, title) {
                 const id = type === 'video' && idOf(url);
