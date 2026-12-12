@@ -14,7 +14,9 @@
             --paper-tint: #f4f1de; 
         }
         html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: var(--bg-dark); }
-        html { scroll-behavior: smooth; cursor: none; }
+        html { scroll-behavior: smooth; }
+        @media (hover: hover) and (pointer: fine) { html { cursor: none; } }
+        @media (hover: none), (pointer: coarse) { #cursor-dot, #cursor-outline { display: none; } }
         body { color: rgba(244, 241, 222, 0.9); font-family: 'Noto Serif TC', serif; }
 
         /* 數位游標 */
@@ -49,12 +51,13 @@
         /* 前台 HTML 互動網格 */
         .interactive-overlay { position: fixed; inset: 0; z-index: 10; display: flex; justify-content: center; align-items: center; }
         
-        /* 整體網格高度與間距 */
-        .interactive-grid { display: flex; gap: 8vw; height: 520px; width: auto; }
+        /* 整體網格高度與間距（依螢幕大小縮放） */
+        .interactive-grid { display: flex; gap: 8vw; height: min(520px, 72vh); width: auto; }
         
         .interactive-column { 
             position: relative; 
             width: 100px; 
+            flex: none;
             height: 100%; 
             display: flex; 
             flex-direction: column; 
@@ -74,6 +77,14 @@
             color: var(--paper-tint); 
             transition: all 0.6s ease; 
             transform: translateY(15px);
+        }
+        @media (max-width: 900px) {
+            .interactive-grid { gap: 5vw; }
+            .interactive-column { width: 13vw; }
+            .label-writing { font-size: 13px; letter-spacing: 0.6em; }
+        }
+        @media (max-width: 600px) {
+            .logo-container { top: 20px; left: 20px; }
         }
         .interactive-column:hover .label-writing { 
             opacity: 1; 
@@ -100,8 +111,8 @@
         <div class="white-speed-lines"></div>
         <div class="flex flex-col items-center relative z-10 w-full">
             <div class="stamp-intro mb-6">祈耀實驗</div>
-            <h1 class="serif-heavy intro-title text-[8vw] text-[#f4f1de]">祈耀</h1>
-            <p class="text-[10px] tracking-[1.4em] opacity-30 mt-4 pl-[1.4em] uppercase">Digital Tectonics Lab</p>
+            <h1 class="serif-heavy intro-title text-[clamp(44px,8vw,160px)] text-[#f4f1de]">祈耀</h1>
+            <p class="text-[10px] tracking-[0.6em] pl-[0.6em] sm:tracking-[1.4em] sm:pl-[1.4em] opacity-30 mt-4 uppercase text-center">Digital Tectonics Lab</p>
             <div class="intro-prompt mt-24">
                 <p class="text-[9px] tracking-[0.6em] text-[#c5a059] animate-pulse">輕觸或捲動以入座</p>
             </div>
@@ -325,16 +336,30 @@
             window.addEventListener('resize', onWindowResize);
         }
 
+        // 依螢幕大小縮放燈籠，避免手機或矮螢幕上燈籠互相重疊或超出畫面
+        let layoutScale = 1;
         function updateCachedCoords() {
             cachedScreenCoords = [];
             const columns = document.querySelectorAll('.interactive-column');
-            
-            columns.forEach((col) => {
-                const rect = col.getBoundingClientRect();
+            const gridEl = document.getElementById('interactive-grid');
+            const gridH = gridEl.getBoundingClientRect().height || 520;
+            const hRatio = Math.min(1, gridH / 520);
+
+            const unitsPerPx = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / window.innerHeight;
+            const lanternW = 0.9 / unitsPerPx;   // 燈籠寬度 (px)
+            const lanternH = 1.45 / unitsPerPx;  // 燈籠高度 (px)
+            const rects = [...columns].map(c => c.getBoundingClientRect());
+            const pitch = rects.length > 1 ? rects[1].left - rects[0].left : 200;
+            layoutScale = Math.min(1, (pitch * 0.75) / lanternW, (gridH * 0.55) / lanternH);
+
+            rects.forEach((rect) => {
                 cachedScreenCoords.push({
                     x: rect.left + rect.width / 2,
-                    y: rect.bottom - 350 
+                    y: rect.bottom - (130 + 220 * layoutScale) * hRatio
                 });
+            });
+            lanterns.forEach((l) => {
+                l.targetScale = (l.hovered ? 1.35 : 1.0) * layoutScale;
             });
         }
 
@@ -399,14 +424,16 @@
             const idx = parseInt(col.dataset.index);
 
             col.addEventListener('mouseenter', () => {
-                lanterns[idx].targetScale = 1.35;
+                lanterns[idx].hovered = true;
+                lanterns[idx].targetScale = 1.35 * layoutScale;
                 lanterns[idx].targetZ = 1.2;
                 lanterns[idx].baseSpeed = 0.0025; // 💡 調低滑鼠移入時的加速轉速 (原 0.008)
                 lanterns[idx].targetGlowOpacity = 1.0; 
             });
 
             col.addEventListener('mouseleave', () => {
-                lanterns[idx].targetScale = 1.0;
+                lanterns[idx].hovered = false;
+                lanterns[idx].targetScale = 1.0 * layoutScale;
                 lanterns[idx].targetZ = 0;
                 lanterns[idx].baseSpeed = 0.0005; // 💡 調低離開時還原的常態轉速 (原 0.0015)
                 lanterns[idx].targetGlowOpacity = 0;   
